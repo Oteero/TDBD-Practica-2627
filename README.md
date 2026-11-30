@@ -139,8 +139,8 @@ Práctica/
 
 | Nombre y Apellidos | GitHub |
 | :--- | :--- |
-| **Hugo Adán de la Fuente** | Colaborador del repositorio |
+| **Hugo Adán de la Fuente** | [@Cyber231](https://github.com/Cyber231) |
 | **Juan Merino Garrido** | [@juaanmgg](https://github.com/juaanmgg) |
 | **Sergio Otero García** | [@Oteero](https://github.com/Oteero) |
-| **Marina Ponce Pajares** | Colaboradora del repositorio |
-| **Jaime Val Crespo** | [@Cyber231](https://github.com/Cyber231) |
+| **Marina Ponce Pajares** | [@MarinaPonce18](https://github.com/MarinaPonce18) |
+| **Jaime Val Crespo** | [@Chispo16](https://github.com/Chispo16) |
