@@ -3,40 +3,292 @@
 
 \subsection{Definición de la base de datos (SQL DDL --- \texttt{DDLGrupo11.sql})}
 
-\subsubsection*{1. Entorno SGBD y tipos de datos}
-\todo{Justificar el empleo de Oracle SQL y detallar la correspondencia de tipos de datos (\texttt{VARCHAR2}, \texttt{CHAR}, \texttt{DATE}, etc.) respecto a los esquemas genéricos del Hito 1.}
+\subsubsection*{1. Relación con el Hito 1}
 
-\subsubsection*{2. Claves e integridad referencial}
-\todo{Explicar la definición de claves primarias (\texttt{PRIMARY KEY}), claves alternativas (\texttt{UNIQUE NOT NULL} en \texttt{UDI\_DI}) y políticas de integridad referencial (\texttt{ON DELETE}) para las claves ajenas.}
+En el Hito 1 se entregaron el esquema conceptual (\texttt{Hito1Grupo11.lun}) y la memoria con la transformación a esquemas relacionales, pero \textbf{no se entregó ningún script SQL}. Por tanto, \texttt{DDLGrupo11.sql} es la \textbf{primera versión} del script de creación. Implementa uno a uno los 20 esquemas de la Sección~\ref{sec:base_datos_partida}, sin cambios estructurales (Sección~\ref{sec:diseno_relacional}), e incorpora las mejoras recogidas en la Tabla~\ref{tab:mejoras}: la clave alternativa \texttt{nombre\_ccaa}, las restricciones de dominio y de coherencia temporal, y la implementación efectiva de las restricciones semánticas RI1--RI7.
 
-\subsubsection*{3. Implementación de restricciones de dominio y semánticas (\texttt{RI1}--\texttt{RI7})}
-\todo{Documentar las restricciones \texttt{CHECK} de dominio (\texttt{clase\_riesgo}, \texttt{es\_implantable}, \texttt{sujeto\_prescripcion}, fechas) y detallar cómo se implementan \textbf{RI1}--\textbf{RI7}: \texttt{CHECK} en tabla para \textbf{RI5} y \textbf{RI7}, y \textit{triggers} en Oracle para las restricciones entre tablas (\textbf{RI1}, \textbf{RI2}, \textbf{RI3}, \textbf{RI4} y \textbf{RI6}).}
+El script \textbf{solo contiene definición de esquema} (no inserta datos), de modo que la base de datos puede probarse con cualquier instancia distinta de la entregada, como exige el enunciado. Al principio del script se incluye, comentado, un bloque de \texttt{DROP TABLE \ldots{} CASCADE CONSTRAINTS} en orden inverso de dependencias que permite recrear el esquema desde cero.
 
-\subsubsection*{4. Comparativa con el script/esquema del Hito 1}
-\todo{Indicar explícitamente si el DDL en \texttt{DDLGrupo11.sql} coincide exactamente con los esquemas del Hito 1 o incorpora mejoras documentadas en la Sección~\ref{sec:diseno_relacional}.}
+\subsubsection*{2. SGBD y tipos de datos}
+
+Se utiliza \textbf{Oracle SQL}, el SGBD empleado en los laboratorios de la asignatura. Los scripts se han probado sobre Oracle Database Free 23 (véase el apartado~\ref{subsec:validacion}). La correspondencia entre los dominios lógicos del Hito 1 y los tipos de Oracle es la siguiente:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Dominio lógico} & \textbf{Atributos} & \textbf{Tipo Oracle} \\
+\midrule
+Identificadores alfanuméricos & \texttt{id\_entidad} (NIF), \texttt{DNI\_NIE}, \texttt{id\_producto}, \texttt{cod\_ccaa}, \texttt{num\_id\_CE}, \texttt{cod\_certificado}, \texttt{cod\_establecimiento}, \texttt{id\_suministro}, \texttt{num\_serie\_lote} & \texttt{VARCHAR2(10..50)} \\
+Códigos UDI & \texttt{UDI\_DI}, \texttt{UDI\_completo} & \texttt{VARCHAR2(50/80)} \\
+Textos descriptivos & nombres, direcciones, contacto, etiquetado, declaraciones\ldots & \texttt{VARCHAR2(60..250)} \\
+Fechas & \texttt{fecha\_*} & \texttt{DATE} \\
+Valores lógicos (S/N) & \texttt{es\_implantable}, \texttt{sujeto\_prescripcion}, \texttt{es\_punto\_venta\_exclusivo} & \texttt{CHAR(1)} + \texttt{CHECK} \\
+Enumerados & \texttt{clase\_riesgo}, \texttt{estado} (\texttt{COMERCIALIZAR}) & \texttt{VARCHAR2} + \texttt{CHECK} \\
+\bottomrule
+\end{tabularx}
+\caption{Correspondencia de dominios y tipos de datos.}
+\end{table}
+
+Los identificadores se definen como cadenas y no como números porque contienen letras (NIF, DNI/NIE, códigos de certificado) o ceros a la izquierda que no deben perderse. Para los valores lógicos se emplea \texttt{CHAR(1)} con \texttt{CHECK (\ldots{} IN ('S','N'))}, ya que las versiones de Oracle usadas en el laboratorio no disponen de tipo \texttt{BOOLEAN} para columnas.
+
+\subsubsection*{3. Orden de creación y nombrado de restricciones}
+
+Las tablas se crean respetando las dependencias de las claves ajenas: primero las tablas maestras (\texttt{COMUNIDAD\_AUTONOMA}, \texttt{PERSONA}, \texttt{PRODUCTO\_SANITARIO}, \texttt{ORGANISMO\_NOTIFICADO}), después las raíces y subtipos de las jerarquías, a continuación certificados e instalaciones y, finalmente, las tablas de comercialización y trazabilidad (\texttt{COMERCIALIZAR}, \texttt{LOTE\_UNIDAD}, \texttt{SUMINISTRO}). Todas las restricciones tienen nombre explícito con un prefijo según su tipo (\texttt{pk\_}, \texttt{fk\_}, \texttt{uq\_}, \texttt{ck\_}); así, cuando una sentencia viola una restricción, el mensaje de error de Oracle indica directamente qué regla se ha incumplido.
+
+\subsubsection*{4. Claves primarias, alternativas y obligatoriedad}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Claves primarias:} se declaran con \texttt{PRIMARY KEY} todas las claves subrayadas en los esquemas de partida, incluidas las compuestas de \texttt{COMERCIALIZAR} (\texttt{id\_agente, id\_producto}) y \texttt{LOTE\_UNIDAD} (\texttt{id\_producto, num\_serie\_lote}). En las tablas de subtipos, la clave primaria es a la vez clave ajena hacia la tabla del supertipo.
+    \item \textbf{Claves alternativas:} \texttt{UDI\_DI} en \texttt{PRODUCTO\_SERIE} (\texttt{uq\_prod\_serie\_udi}) y \texttt{nombre\_ccaa} en \texttt{COMUNIDAD\_AUTONOMA} (\texttt{uq\_ccaa\_nombre}), ambas con \texttt{NOT NULL}.
+    \item \textbf{Obligatoriedad:} todos los atributos son \texttt{NOT NULL} salvo los marcados con \texttt{*} en los esquemas: \texttt{fecha\_cese\_fab}, \texttt{decl\_reprocesamiento\_UE}, \texttt{fecha\_cese\_reg21}, \texttt{dni\_tecnico}, \texttt{cod\_certificado}, \texttt{fecha\_cese\_com}, \texttt{UDI\_completo}, \texttt{id\_entidad\_receptora} y \texttt{dni\_profesional\_receptor}. Las claves ajenas procedentes de relaciones con participación mínima 1 son \texttt{NOT NULL}.
+\end{itemize}
+
+\subsubsection*{5. Políticas de integridad referencial}
+
+Oracle solo permite las acciones \texttt{ON DELETE CASCADE} y \texttt{ON DELETE SET NULL}; no admite \texttt{ON UPDATE}. Por ello, las claves primarias se tratan como \textbf{inmutables}, lo cual es coherente con su naturaleza (NIF, DNI/NIE, UDI-DI, códigos oficiales). Para el borrado se han tomado las siguientes decisiones:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}p{5.4cm}X@{}}
+\toprule
+\textbf{Política} & \textbf{Claves ajenas} & \textbf{Justificación} \\
+\midrule
+\texttt{ON DELETE CASCADE} &
+Subtipo $\to$ supertipo: \texttt{RESPONSABLE\_HOSPITAL}, \texttt{TECNICO\_RESPONSABLE}, \texttt{PROFESIONAL\_RECEPTOR} $\to$ \texttt{PERSONA}; \texttt{HOSPITAL}, \texttt{AGENTE\_ECONOMICO} $\to$ \texttt{ENTIDAD}; \texttt{RESPONSABLE\_A\_MEDIDA}, \texttt{DISTRIBUIDOR\_VENDEDOR} $\to$ \texttt{AGENTE\_ECONOMICO}; \texttt{PRODUCTO\_HOSPITALARIO}, \texttt{PRODUCTO\_SERIE}, \texttt{PRODUCTO\_A\_MEDIDA} $\to$ \texttt{PRODUCTO\_SANITARIO}. & Una tupla de un subtipo representa el mismo objeto que la del supertipo; si desaparece el objeto general deben desaparecer sus especializaciones. \\
+\addlinespace
+\texttt{ON DELETE CASCADE} & \texttt{ESTABLECIMIENTO\_ALMACEN.id\_distribuidor} & El establecimiento solo existe como parte de la comunicación de actividad (Art. 24) de su distribuidor. \\
+\addlinespace
+Restrictiva (\texttt{NO ACTION}, por defecto) & Resto de claves ajenas: \texttt{COMERCIALIZAR}, \texttt{LOTE\_UNIDAD}, \texttt{SUMINISTRO}, \texttt{HOSPITAL.dni\_responsable}, \texttt{PRODUCTO\_HOSPITALARIO.id\_hospital}, \texttt{PRODUCTO\_A\_MEDIDA} (responsable y certificado), \texttt{CERTIFICADO\_CONFORMIDAD}, \texttt{DISTRIBUIDOR\_VENDEDOR.dni\_tecnico} y las referencias a \texttt{COMUNIDAD\_AUTONOMA}. & Se trata de información de registro y trazabilidad que la norma obliga a conservar (Arts. 18 y 19). Se impide el borrado de un producto, lote, agente o certificado mientras tenga registros asociados, de forma que la pérdida de información nunca sea implícita. Por esta razón \texttt{LOTE\_UNIDAD}, aunque procede de una entidad débil, no se borra en cascada. \\
+\bottomrule
+\end{tabularx}
+\caption{Políticas de borrado de las claves ajenas.}
+\end{table}
+
+\subsubsection*{6. Restricciones de dominio}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Restricción} & \textbf{Condición} \\
+\midrule
+\texttt{ck\_prod\_clase\_riesgo} & \texttt{clase\_riesgo IN ('I','IIa','IIb','III')} (clases del Reglamento (UE) 2017/745) \\
+\texttt{ck\_prod\_implantable}, \texttt{ck\_prod\_prescripcion}, \texttt{ck\_dist\_punto\_venta} & Indicadores con valores \texttt{'S'} o \texttt{'N'} \\
+\texttt{ck\_com\_estado} & \texttt{estado IN ('ACTIVO','CESADO','BAJA')} \\
+\texttt{ck\_hosp\_fechas} & \texttt{fecha\_cese\_fab IS NULL OR fecha\_cese\_fab} $\geq$ \texttt{fecha\_inicio\_fab} \\
+\texttt{ck\_resp\_med\_fechas} & \texttt{fecha\_cese\_reg21 IS NULL OR fecha\_cese\_reg21} $\geq$ \texttt{fecha\_alta\_reg21} \\
+\texttt{ck\_com\_fechas} & \texttt{fecha\_ult\_actualizacion} $\geq$ \texttt{fecha\_inicio\_com} y la fecha de cese, si existe, no es anterior a la de inicio \\
+\bottomrule
+\end{tabularx}
+\caption{Restricciones \texttt{CHECK} de dominio y coherencia temporal.}
+\end{table}
+
+\subsubsection*{7. Implementación de las restricciones semánticas RI1--RI7}
+
+Las restricciones que solo involucran atributos de una misma fila se implementan con \texttt{CHECK} de tabla. Las que relacionan varias tablas no pueden expresarse así, porque Oracle no admite subconsultas en un \texttt{CHECK} ni la sentencia \texttt{CREATE ASSERTION} del estándar. Para ellas se usan \textbf{disparadores} \texttt{BEFORE INSERT OR UPDATE \ldots{} FOR EACH ROW} que consultan la tabla relacionada y, si la condición no se cumple, abortan la sentencia con \texttt{RAISE\_APPLICATION\_ERROR}. El código de error coincide con el número de la restricción (\texttt{-2000}$n$ para RI$n$).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lp{3.2cm}p{4.2cm}X@{}}
+\toprule
+\textbf{RI} & \textbf{Mecanismo} & \textbf{Objeto} & \textbf{Comprobación} \\
+\midrule
+RI1 & 3 disparadores & \texttt{trg\_ri1\_prod\_hosp}, \texttt{trg\_ri1\_prod\_serie}, \texttt{trg\_ri1\_prod\_medida} & Al insertar o modificar un subtipo de producto, comprueba que el \texttt{id\_producto} no exista ya en los otros dos subtipos (exclusividad). Error \texttt{-20001}. \\
+RI2 & 2 disparadores & \texttt{trg\_ri2\_prod\_hosp}, \texttt{trg\_ri246\_prod\_sanitario} & Al insertar o modificar en \texttt{PRODUCTO\_HOSPITALARIO}, rechaza productos de clase IIb, III o implantables. Desde \texttt{PRODUCTO\_SANITARIO}, impide que un producto hospitalario pase a serlo. Error \texttt{-20002}. \\
+RI3 & 2 disparadores & \texttt{trg\_ri3\_comerc\_no\_farmacia}, \texttt{trg\_ri3\_dist\_punto\_venta} & Al insertar o modificar en \texttt{COMERCIALIZAR}, rechaza agentes que sean puntos de venta exclusiva al público. Desde \texttt{DISTRIBUIDOR\_VENDEDOR}, impide que un agente con inscripciones se registre o pase a ser punto de venta exclusiva. Error \texttt{-20003}. \\
+RI4 & 2 disparadores & \texttt{trg\_ri4\_lote\_udi\_completo}, \texttt{trg\_ri246\_prod\_sanitario} & Al insertar o modificar en \texttt{LOTE\_UNIDAD}, exige \texttt{UDI\_completo} si el producto es de clase III implantable. Desde \texttt{PRODUCTO\_SANITARIO}, impide que un producto con lotes sin UDI completo pase a clase III implantable. Error \texttt{-20004}. \\
+RI5 & \texttt{CHECK} & \texttt{ck\_ri5\_receptor\_exclusivo} & Exactamente uno de \texttt{id\_entidad\_receptora} y \texttt{dni\_profesional\_receptor} es no nulo (arco exclusivo). \\
+RI6 & 2 disparadores & \texttt{trg\_ri6\_medida\_certificado}, \texttt{trg\_ri246\_prod\_sanitario} & Al insertar o modificar en \texttt{PRODUCTO\_A\_MEDIDA}, exige \texttt{cod\_certificado} si el producto es de clase III implantable. Desde \texttt{PRODUCTO\_SANITARIO}, impide que un producto a medida sin certificado pase a clase III implantable. Error \texttt{-20006}. \\
+RI7 & \texttt{CHECK} & \texttt{ck\_ri7\_tecnico\_oblig} & \texttt{es\_punto\_venta\_exclusivo = 'S' OR dni\_tecnico IS NOT NULL}. \\
+\bottomrule
+\end{tabularx}
+\caption{Implementación de las restricciones semánticas.}
+\end{table}
+
+Como ejemplo, el disparador de RI2 recupera la clase de riesgo y el carácter implantable del producto que se intenta dar de alta como fabricación hospitalaria y aborta la operación si no se cumple el Art. 9.3:
+
+\begin{lstlisting}[style=oraclesql]
+CREATE OR REPLACE TRIGGER trg_ri2_prod_hosp
+BEFORE INSERT OR UPDATE OF id_producto ON PRODUCTO_HOSPITALARIO
+FOR EACH ROW
+DECLARE
+    v_clase       PRODUCTO_SANITARIO.clase_riesgo%TYPE;
+    v_implantable PRODUCTO_SANITARIO.es_implantable%TYPE;
+BEGIN
+    SELECT clase_riesgo, es_implantable
+      INTO v_clase, v_implantable
+      FROM PRODUCTO_SANITARIO
+     WHERE id_producto = :NEW.id_producto;
+
+    IF v_clase IN ('IIb', 'III') OR v_implantable = 'S' THEN
+        RAISE_APPLICATION_ERROR(-20002, 'RI2: Un hospital no puede fabricar productos clase IIb, III o implantables.');
+    END IF;
+END;
+/
+\end{lstlisting}
+
+Los disparadores de RI4 y RI6 siguen el mismo esquema; los de RI1 y RI3 cuentan con \texttt{COUNT(*)} las filas incompatibles en la tabla relacionada.
+
+Una restricción entre dos tablas puede incumplirse modificando \emph{cualquiera} de ellas. Por ejemplo, RI2 se respeta al dar de alta un producto hospitalario de clase I, pero se rompería si después se cambiase su clase a III en \texttt{PRODUCTO\_SANITARIO}. Por ello, cada restricción entre tablas se comprueba desde las dos tablas implicadas:
+\begin{itemize}[leftmargin=*]
+    \item \texttt{trg\_ri246\_prod\_sanitario} (\texttt{BEFORE UPDATE OF clase\_riesgo, es\_implantable ON PRODUCTO\_SANITARIO}) comprueba, cuando cambia la clasificación de un producto, que la nueva clasificación sigue siendo compatible con sus filas en \texttt{PRODUCTO\_HOSPITALARIO} (RI2), \texttt{LOTE\_UNIDAD} (RI4) y \texttt{PRODUCTO\_A\_MEDIDA} (RI6). Solo se dispara en \texttt{UPDATE}, porque en el momento de insertar el producto todavía no puede tener filas en esas tablas.
+    \item \texttt{trg\_ri3\_dist\_punto\_venta} (disparador \texttt{BEFORE INSERT OR UPDATE} sobre \texttt{DISTRIBUIDOR\_VENDEDOR}, con cláusula \texttt{WHEN (NEW.es\_punto\_venta\_exclusivo = 'S')}) impide que un agente con inscripciones en \texttt{COMERCIALIZAR} pase a ser punto de venta exclusiva. Incluye \texttt{INSERT} porque la clave ajena de \texttt{COMERCIALIZAR} apunta a \texttt{AGENTE\_ECONOMICO}, así que el agente puede tener inscripciones antes de darse de alta como distribuidor.
+\end{itemize}
+Ambos disparadores leen las tablas hijas durante la modificación de columnas que no son clave de la tabla padre, por lo que no se produce el error de tabla mutante de Oracle. Respecto a RI1, los disparadores garantizan la \textbf{exclusividad} de la jerarquía de productos. La \textbf{totalidad} (que todo producto pertenezca a algún subtipo) no puede comprobarse al insertar en \texttt{PRODUCTO\_SANITARIO}, porque la fila del supertipo debe existir antes de insertar la del subtipo. Por ello se garantiza a nivel de transacción: el alta de un producto (T1, T2, T5) inserta en la misma transacción la fila del supertipo y la de su subtipo antes del \texttt{COMMIT}.
 
 \subsection{Población de la base de datos (\texttt{DMLInsercionGrupo11.sql})}
 
-\todo{Describir la instancia de prueba insertada en \texttt{DMLInsercionGrupo11.sql}, justificando que cubre todas las restricciones de integridad y las casuísticas de las cinco consultas (distribuidor con NIF \texttt{'ABDCDE'}, operaciones en \texttt{CyL}, producto distribuido en todo el territorio nacional, etc.), manteniendo \texttt{DDLGrupo11.sql} independiente de los datos de prueba.}
+El script de inserción carga una instancia de prueba pequeña pero diseñada para que \textbf{cada consulta tenga casos que deben aparecer y casos que no}, y para que cada restricción semántica tenga al menos una fila que la satisfaga. Las inserciones siguen el mismo orden que la creación de tablas, de modo que las claves ajenas siempre referencian filas existentes, y el script termina con \texttt{COMMIT}.
 
-\subsection{Transacciones propuestas del Hito 1 (\texttt{DMLGrupo11.sql})}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.1cm}X@{}}
+\toprule
+\textbf{Tablas} & \textbf{Contenido y propósito} \\
+\midrule
+\texttt{COMUNIDAD\_AUTONOMA} & CYL, MAD y CAT. Representan el ``territorio nacional'' de la instancia de prueba. \\
+\texttt{PERSONA} y subtipos & 5 personas: 2 responsables de hospital, 2 técnicos responsables y 1 profesional receptor. \\
+\texttt{ENTIDAD}, \texttt{HOSPITAL} & HOSP01 (Valladolid) y HOSP02 (Madrid), cada uno con su responsable. Solo HOSP01 fabrica productos, para distinguir en la consulta 1. \\
+\texttt{AGENTE\_ECONOMICO} y subtipos & ABDCDE (distribuidor, NIF del enunciado), DIST02 (distribuidor), FARM01 (farmacia, punto de venta exclusivo \emph{sin} técnico: caso permitido por RI7) y FABM01 (responsable de productos a medida). \\
+\texttt{ESTABLECIMIENTO\_ALMACEN} & ABDCDE tiene almacenes en CYL, MAD y CAT (cobertura nacional); DIST02 solo en MAD; FARM01 un punto de venta en CYL. \\
+\texttt{ORGANISMO\_NOTIFICADO}, \texttt{CERTIFICADO\_CONFORMIDAD} & Un organismo y un certificado vigente. \\
+\texttt{PRODUCTO\_SANITARIO} y subtipos & P01 hospitalario de clase I (cumple RI2); P02, P03 y P05 en serie (P03 es clase III implantable); P04 a medida de clase III implantable con certificado (cumple RI6). \\
+\texttt{COMERCIALIZAR} & ABDCDE comercializa P02 y P05; DIST02 comercializa P03. \\
+\texttt{LOTE\_UNIDAD}, \texttt{SUMINISTRO} & Lote de P02 sin UDI completo (clase IIa) y unidad SER-999 de P03 con UDI completo (cumple RI4). SER-999 se suministra a HOSP01 (entidad) y a un profesional (cumple RI5 en ambas variantes). \\
+\bottomrule
+\end{tabularx}
+\caption{Instancia de prueba.}
+\end{table}
 
-\todo{Seleccionar tres de las seis transacciones especificadas en el Hito 1 (T1--T6), justificar su funcionamiento e incluir las sentencias SQL implementadas en \texttt{DMLGrupo11.sql}.}
+Las constantes propias de la instancia (\texttt{'ABDCDE'}, \texttt{'CYL'}) solo aparecen en los scripts DML y de consultas, tal como las fija el enunciado; el DDL es independiente de los datos.
 
-\subsubsection*{Transacción 1: \textit{[Indicar Tx seleccionada]}}
-\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\subsection{Transacciones del Hito 1 (\texttt{DMLGrupo11.sql})}
+
+De las seis transacciones definidas en el Hito 1 se han implementado \textbf{T2}, \textbf{T3} y \textbf{T4}. Se han elegido porque cubren el núcleo del registro (inscripción en el Registro de Comercialización y trazabilidad) y combinan los tres tipos de operación: inserción, modificación y consulta. Cada transacción termina con \texttt{COMMIT}, de modo que sus sentencias se confirman (o se deshacen) como una unidad.
+
+\subsubsection*{Transacción T2: inscripción y actualización anual en el Registro de Comercialización (Art. 18)}
+
+\textbf{Planteamiento:} se realizan las dos operaciones que contempla T2. (1) Inscripción: el distribuidor DIST02 comunica que empieza a comercializar el producto en serie P05, con su nombre comercial, etiquetado e instrucciones en español; el estado inicial es \texttt{ACTIVO} y la fecha de última actualización coincide con la de inicio. (2) Actualización anual: ABDCDE renueva su comunicación sobre P02, lo que se refleja actualizando \texttt{fecha\_ult\_actualizacion}.
+
+\textbf{Restricciones que intervienen:} la clave ajena hacia \texttt{PRODUCTO\_SERIE} impide inscribir productos a medida u hospitalarios; el disparador de RI3 impide que lo haga una farmacia; \texttt{ck\_com\_fechas} impide que la actualización sea anterior al inicio; y la clave primaria impide duplicar la inscripción del mismo par (agente, producto).
+
 \begin{lstlisting}[style=oraclesql]
--- TODO: Insertar sentencias SQL de la transaccion 1
+INSERT INTO COMERCIALIZAR (
+    id_agente, id_producto, nombre_comercial_esp, etiquetado, instrucciones_uso,
+    fecha_inicio_com, fecha_ult_actualizacion, fecha_cese_com, estado
+) VALUES (
+    'DIST02', 'P05', 'Aposito Centro 10x10', 'Etiqueta ES Centro', 'Manual ES Centro',
+    TO_DATE('2026-06-01', 'YYYY-MM-DD'), TO_DATE('2026-06-01', 'YYYY-MM-DD'), NULL, 'ACTIVO'
+);
+
+UPDATE COMERCIALIZAR
+   SET fecha_ult_actualizacion = TO_DATE('2026-11-30', 'YYYY-MM-DD')
+ WHERE id_agente = 'ABDCDE'
+   AND id_producto = 'P02';
+
+COMMIT;
 \end{lstlisting}
 
-\subsubsection*{Transacción 2: \textit{[Indicar Ty seleccionada]}}
-\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\subsubsection*{Transacción T3: registro de un envío/suministro para trazabilidad (Art. 19)}
+
+\textbf{Planteamiento:} se registra un nuevo lote LOT-002 del producto P02 y su envío por parte de ABDCDE a la oficina de farmacia FARM01. Como el destinatario es una entidad, se rellena \texttt{id\_entidad\_receptora} y se deja nulo \texttt{dni\_profesional\_receptor}.
+
+\textbf{Restricciones que intervienen:} P02 es de clase IIa, por lo que RI4 permite que \texttt{UDI\_completo} sea nulo. El \texttt{CHECK} de RI5 garantiza un único destinatario, y la clave ajena compuesta \texttt{fk\_sum\_lote} obliga a que el lote exista antes del suministro (por eso se inserta primero en \texttt{LOTE\_UNIDAD}).
+
 \begin{lstlisting}[style=oraclesql]
--- TODO: Insertar sentencias SQL de la transaccion 2
+INSERT INTO LOTE_UNIDAD (id_producto, num_serie_lote, UDI_completo)
+VALUES ('P02', 'LOT-002', NULL);
+
+INSERT INTO SUMINISTRO (
+    id_suministro, fecha_entrega, id_producto, num_serie_lote,
+    id_proveedor, id_entidad_receptora, dni_profesional_receptor
+) VALUES (
+    'SUM-003', TO_DATE('2026-06-10', 'YYYY-MM-DD'), 'P02', 'LOT-002',
+    'ABDCDE', 'FARM01', NULL
+);
+
+COMMIT;
 \end{lstlisting}
 
-\subsubsection*{Transacción 3: \textit{[Indicar Tz seleccionada]}}
-\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\subsubsection*{Transacción T4: consulta de la cadena de trazabilidad de un lote (Art. 19)}
+
+\textbf{Planteamiento:} dado el UDI-DI de un producto (\texttt{'UDI-P03'}) y un número de serie o lote (\texttt{'SER-999'}), se obtiene el historial cronológico de suministros. El recorrido parte de \texttt{SUMINISTRO} y se reúne con \texttt{LOTE\_UNIDAD} por la clave compuesta y con \texttt{PRODUCTO\_SERIE}, donde se filtra por UDI-DI (el usuario conoce el UDI-DI, no el identificador interno). El proveedor se obtiene reuniendo con \texttt{ENTIDAD}. Como el receptor está en un arco exclusivo (RI5), se usan dos \texttt{LEFT JOIN} (con \texttt{ENTIDAD} y con \texttt{PERSONA}) y \texttt{COALESCE} para mostrar en una sola columna el nombre del receptor, cualquiera que sea su tipo. Una expresión \texttt{CASE} indica de qué tipo se trata. El resultado se ordena por fecha de entrega.
+
 \begin{lstlisting}[style=oraclesql]
--- TODO: Insertar sentencias SQL de la transaccion 3
+SELECT s.id_suministro, s.fecha_entrega, ps.UDI_DI, lu.num_serie_lote, lu.UDI_completo,
+       ep.nombre AS proveedor,
+       COALESCE(er.nombre, pr.nombre_completo) AS receptor,
+       CASE WHEN s.id_entidad_receptora IS NOT NULL THEN 'ENTIDAD'
+            ELSE 'PROFESIONAL' END AS tipo_receptor
+  FROM SUMINISTRO s
+  JOIN LOTE_UNIDAD lu    ON s.id_producto = lu.id_producto
+                        AND s.num_serie_lote = lu.num_serie_lote
+  JOIN PRODUCTO_SERIE ps ON lu.id_producto = ps.id_producto
+  JOIN ENTIDAD ep        ON s.id_proveedor = ep.id_entidad
+  LEFT JOIN ENTIDAD er   ON s.id_entidad_receptora = er.id_entidad
+  LEFT JOIN PERSONA pr   ON s.dni_profesional_receptor = pr.DNI_NIE
+ WHERE ps.UDI_DI = 'UDI-P03'
+   AND lu.num_serie_lote = 'SER-999'
+ ORDER BY s.fecha_entrega ASC, s.id_suministro ASC;
 \end{lstlisting}
+
+\textbf{Resultado sobre la instancia de prueba:}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llXXXl@{}}
+\toprule
+\textbf{id\_suministro} & \textbf{fecha\_entrega} & \textbf{UDI\_completo} & \textbf{proveedor} & \textbf{receptor} & \textbf{tipo} \\
+\midrule
+SUM-001 & 01/05/2026 & UDI-COMPLETO-P03-999 & Suministros Sanitarios Centro S.A. & Hospital Clínico Univ. Valladolid & ENTIDAD \\
+SUM-002 & 15/05/2026 & UDI-COMPLETO-P03-999 & Suministros Sanitarios Centro S.A. & Dr. Javier Vega Alonso & PROFESIONAL \\
+\bottomrule
+\end{tabularx}
+\caption{Cadena de trazabilidad de la unidad SER-999 del producto UDI-P03.}
+\end{table}
+
+\subsection{Validación de los scripts}
+\label{subsec:validacion}
+
+Para comprobar que los scripts funcionan sobre una base de datos Oracle real, el repositorio del grupo incluye una prueba automática (GitHub Actions) que en cada cambio de los scripts:
+
+\begin{enumerate}[leftmargin=*]
+    \item Arranca un contenedor con Oracle Database Free 23 y ejecuta los cuatro scripts en el orden indicado en la introducción, con la directiva \texttt{WHENEVER SQLERROR EXIT FAILURE}, de modo que cualquier error detiene la prueba.
+    \item Comprueba la estructura: 20 tablas, 9 disparadores y ningún objeto en estado \texttt{INVALID}.
+    \item Ejecuta las cinco consultas y compara su resultado con el esperado sobre la instancia de prueba (Sección~\ref{sec:consultas}).
+    \item Ejecuta \textbf{pruebas negativas}: sentencias que violan cada restricción y que deben ser rechazadas con el error esperado. Cada una se deshace con \texttt{ROLLBACK} para no alterar la instancia.
+    \item Ejecuta \textbf{pruebas positivas}: modificaciones válidas que los disparadores no deben bloquear (cambiar la clase de P02 a IIb, modificar P04 manteniéndolo como clase III implantable con certificado y mantener a FARM01 como punto de venta exclusiva).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Restricción} & \textbf{Sentencia inválida probada} & \textbf{Error esperado} \\
+\midrule
+RI1 & Dar de alta P02 (en serie) también como producto hospitalario & \texttt{ORA-20001} \\
+RI2 & Producto hospitalario de clase III implantable & \texttt{ORA-20002} \\
+RI3 & Insertar a FARM01 (farmacia) en \texttt{COMERCIALIZAR} & \texttt{ORA-20003} \\
+RI4 & Lote de P03 (clase III implantable) sin UDI completo & \texttt{ORA-20004} \\
+RI5 & Suministro sin receptor y suministro con dos receptores & \texttt{ORA-02290} \\
+RI6 & Producto a medida de clase III implantable sin certificado & \texttt{ORA-20006} \\
+RI7 & Quitar el técnico a un distribuidor que no es punto de venta exclusivo & \texttt{ORA-02290} \\
+Dominio & \texttt{clase\_riesgo = 'IV'} & \texttt{ORA-02290} \\
+Clave alternativa & Repetir un \texttt{UDI\_DI} existente & \texttt{ORA-00001} \\
+\midrule
+RI2 (desde producto) & Cambiar P01 (hospitalario) a clase III & \texttt{ORA-20002} \\
+RI3 (desde distribuidor) & Marcar a ABDCDE, con inscripciones, como punto de venta exclusiva & \texttt{ORA-20003} \\
+RI4 (desde producto) & Cambiar P02, con lotes sin UDI completo, a clase III implantable & \texttt{ORA-20004} \\
+RI6 (desde producto) & Cambiar un producto a medida sin certificado a clase III implantable & \texttt{ORA-20006} \\
+\bottomrule
+\end{tabularx}
+\caption{Pruebas negativas de las restricciones de integridad.}
+\end{table}

@@ -3,6 +3,27 @@
 
 En este apartado se recogen los \textbf{20 esquemas relacionales} y las restricciones de integridad obtenidos al finalizar el Hito 1, los cuales constituyen el punto de partida para el análisis de dependencias funcionales, normalización e implementación física en SQL.
 
+\subsection{Esquema conceptual final y transacciones del Hito 1}
+
+La Figura~\ref{fig:er_final} muestra el esquema Entidad/Relación final del Hito 1, a partir del cual se obtuvieron los esquemas relacionales de este apartado.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Recursos/propuestaFinal.png}
+    \caption{Esquema E/R final del Hito 1 (DB-MAIN).}
+    \label{fig:er_final}
+\end{figure}
+
+Las transacciones definidas en el Hito 1, de las que se implementan tres en el script DML, son:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{T1:} alta de fabricación hospitalaria (Art. 9).
+    \item \textbf{T2:} inscripción y actualización anual en el Registro de Comercialización (Art. 18).
+    \item \textbf{T3:} registro de un envío/suministro para trazabilidad (Art. 19).
+    \item \textbf{T4:} consulta de la cadena de trazabilidad de un lote dado su UDI-DI y número de serie o lote (Art. 19).
+    \item \textbf{T5:} inscripción en el Registro de Responsables de productos a medida (Art. 21).
+    \item \textbf{T6:} comunicación de actividad de distribución y venta (Art. 24).
+\end{itemize}
+
 \subsection{Esquemas Relacionales Resultantes del Hito 1}
 
 Los atributos que forman parte de la clave primaria aparecen \underline{subrayados}, las claves alternativas se indican con \textit{UNIQUE} y los atributos que admiten valores nulos se marcan con un asterisco (\texttt{*}):

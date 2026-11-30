@@ -25,7 +25,7 @@ n = cur.fetchone()[0]
 check("20 tablas creadas", n == 20, n)
 cur.execute("SELECT COUNT(*) FROM user_triggers")
 n = cur.fetchone()[0]
-check("7 triggers creados (RI1 x3, RI2, RI3, RI4, RI6)", n == 7, n)
+check("9 triggers creados (RI1 x3, RI2, RI3 x2, RI4, RI6, RI2/4/6 en PRODUCTO_SANITARIO)", n == 9, n)
 
 # ---------------------------------------------------- Resultados de consultas
 texto = Path("hito2/ConsultasGrupo11.sql").read_text(encoding="utf-8")
@@ -73,6 +73,17 @@ negativas = [
      "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'IV' WHERE id_producto = 'P02'"),
     ("UDI_DI unico", "ORA-00001", [],
      "UPDATE PRODUCTO_SERIE SET UDI_DI = 'UDI-P02' WHERE id_producto = 'P03'"),
+    # Restricciones comprobadas desde la otra tabla implicada
+    ("RI2 producto hospitalario pasa a clase III", "ORA-20002", [],
+     "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III' WHERE id_producto = 'P01'"),
+    ("RI4 producto con lotes sin UDI pasa a III implantable", "ORA-20004", [],
+     "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III', es_implantable = 'S' WHERE id_producto = 'P02'"),
+    ("RI6 producto a medida sin certificado pasa a III implantable", "ORA-20006",
+     ["INSERT INTO PRODUCTO_SANITARIO VALUES ('PX7','X','X','X','I','N','N')",
+      "INSERT INTO PRODUCTO_A_MEDIDA VALUES ('PX7','M7','X','FABM01',NULL)"],
+     "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III', es_implantable = 'S' WHERE id_producto = 'PX7'"),
+    ("RI3 distribuidor con inscripciones pasa a punto de venta", "ORA-20003", [],
+     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'ABDCDE'"),
 ]
 for nombre, codigo, previas, sql in negativas:
     try:
@@ -82,6 +93,24 @@ for nombre, codigo, previas, sql in negativas:
         check(nombre, False, "la sentencia invalida fue ACEPTADA")
     except oracledb.Error as e:
         check(nombre, codigo in str(e), str(e).splitlines()[0])
+    finally:
+        conn.rollback()
+
+# ------------------------------- Pruebas positivas (deben aceptarse)
+positivas = [
+    ("Cambio de clase valido (P02 a IIb, no hospitalario)",
+     "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'IIb' WHERE id_producto = 'P02'"),
+    ("Producto a medida con certificado sigue siendo III implantable",
+     "UPDATE PRODUCTO_SANITARIO SET modelo = 'ICP-M2', clase_riesgo = 'III' WHERE id_producto = 'P04'"),
+    ("Farmacia sin inscripciones sigue como punto de venta",
+     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'FARM01'"),
+]
+for nombre, sql in positivas:
+    try:
+        cur.execute(sql)
+        check(nombre, cur.rowcount == 1, f"filas={cur.rowcount}")
+    except oracledb.Error as e:
+        check(nombre, False, str(e).splitlines()[0])
     finally:
         conn.rollback()
 
