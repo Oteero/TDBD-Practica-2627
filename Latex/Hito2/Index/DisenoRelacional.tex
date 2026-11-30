@@ -1,0 +1,164 @@
+\section{Diseño Relacional}
+\label{sec:diseno_relacional}
+
+\subsection{Metodología de análisis de dependencias funcionales y normalización}
+
+\todo{Explicar los criterios de evaluación aplicados sobre los 20 esquemas de partida: comprobación de atomicidad (1FN), eliminación de dependencias parciales respecto a claves candidatas (2FN), eliminación de dependencias transitivas (3FN) y verificación de que todo determinante de una DF no trivial sea superclave (FNBC).}
+
+\subsection{Dependencias funcionales y análisis de normalización por relación}
+
+\subsubsection*{1. \texttt{COMUNIDAD\_AUTONOMA}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_ccaa} $\to$ \texttt{nombre\_ccaa} (y viceversa si el nombre es único). Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{cod\_ccaa} (valorar \texttt{nombre\_ccaa} como clave alternativa).
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{2. \texttt{ENTIDAD}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{nombre, domicilio, datos\_contacto, cod\_ccaa\_sede}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
+    \item \textbf{Nivel de normalización:} \todo{Analizar atomicidad de \texttt{datos\_contacto} respecto a 1FN y comprobar 2FN/3FN/FNBC.}
+\end{itemize}
+
+\subsubsection*{3. \texttt{PERSONA}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{nombre\_completo, datos\_contacto}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
+    \item \textbf{Nivel de normalización:} \todo{Analizar atomicidad de \texttt{datos\_contacto} respecto a 1FN y comprobar 2FN/3FN/FNBC.}
+\end{itemize}
+
+\subsubsection*{4. \texttt{RESPONSABLE\_HOSPITAL}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{Relación formada únicamente por la clave \texttt{DNI\_NIE} (sin DFs no triviales).}
+    \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
+    \item \textbf{Nivel de normalización:} \todo{FNBC por carecer de atributos no primos.}
+\end{itemize}
+
+\subsubsection*{5. \texttt{TECNICO\_RESPONSABLE}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{cualificacion\_titulacion}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{6. \texttt{PROFESIONAL\_RECEPTOR}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{tipo\_profesional}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{7. \texttt{HOSPITAL}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{fecha\_inicio\_fab, fecha\_cese\_fab, declaracion\_art5\_5e, doc\_tecnica\_art5\_5, dni\_responsable}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{8. \texttt{AGENTE\_ECONOMICO}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{tipo\_agente, decl\_reprocesamiento\_UE}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{9. \texttt{RESPONSABLE\_A\_MEDIDA}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{rol\_art21, fecha\_alta\_reg21, fecha\_cese\_reg21}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{10. \texttt{DISTRIBUIDOR\_VENDEDOR}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{fecha\_com\_inicio\_sede, es\_punto\_venta\_exclusivo, dni\_tecnico}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{11. \texttt{ESTABLECIMIENTO\_ALMACEN}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_establecimiento} $\to$ \texttt{direccion, tipo\_instalacion, tipos\_productos, fecha\_comunicacion\_ccaa, id\_distribuidor, cod\_ccaa}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{cod\_establecimiento}.
+    \item \textbf{Nivel de normalización:} \todo{ATENCIÓN 1FN: evaluar si \texttt{tipos\_productos} almacena varios valores en un mismo campo (violación de 1FN que requeriría tabla auxiliar) o un valor categórico único.}
+\end{itemize}
+
+\subsubsection*{12. \texttt{PRODUCTO\_SANITARIO}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{nombre\_comercial, modelo, tipo\_producto, clase\_riesgo, es\_implantable, sujeto\_prescripcion}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_producto}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{13. \texttt{PRODUCTO\_HOSPITALARIO}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{id\_hospital}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_producto}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{14. \texttt{PRODUCTO\_SERIE}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{UDI\_DI} y \texttt{UDI\_DI} $\to$ \texttt{id\_producto}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_producto}, \texttt{UDI\_DI}.
+    \item \textbf{Nivel de normalización:} \todo{Comprobar FNBC (ambos determinantes son claves candidatas).}
+\end{itemize}
+
+\subsubsection*{15. \texttt{ORGANISMO\_NOTIFICADO}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{num\_id\_CE} $\to$ \texttt{nombre\_organismo}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{num\_id\_CE}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{16. \texttt{CERTIFICADO\_CONFORMIDAD}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_certificado} $\to$ \texttt{fecha\_emision, estado, num\_id\_CE}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{cod\_certificado}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{17. \texttt{PRODUCTO\_A\_MEDIDA}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{codigo, descripcion, id\_responsable\_medida, cod\_certificado}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_producto} (valorar si \texttt{codigo} es único por fabricante o global).
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{18. \texttt{COMERCIALIZAR}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{(\texttt{id\_agente}, \texttt{id\_producto}) $\to$ \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso, fecha\_inicio\_com, fecha\_ult\_actualizacion, fecha\_cese\_com, estado}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} (\texttt{id\_agente}, \texttt{id\_producto}).
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{19. \texttt{LOTE\_UNIDAD}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{(\texttt{id\_producto}, \texttt{num\_serie\_lote}) $\to$ \texttt{UDI\_completo}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} (\texttt{id\_producto}, \texttt{num\_serie\_lote}).
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsubsection*{20. \texttt{SUMINISTRO}}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_suministro} $\to$ \texttt{fecha\_entrega, id\_producto, num\_serie\_lote, id\_proveedor, id\_entidad\_receptora, dni\_profesional\_receptor}. Explicar semántica.}
+    \item \textbf{Claves candidatas:} \texttt{id\_suministro}.
+    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+\end{itemize}
+
+\subsection{Mejoras y modificaciones respecto al Hito 1}
+
+\todo{Documentar si el esquema final se mantiene idéntico al del Hito 1 o si se incorporan mejoras (por ejemplo, descomposición de atributos multivaluados para 1FN o incorporación de vínculo geográfico producto--CCAA para resolver con precisión las consultas 3, 4 y 5).}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Elemento afectado} & \textbf{Razón de la mejora} & \textbf{Solución adoptada} \\
+\midrule
+\textit{Por completar} & \textit{Ej.: Revisión 1FN / Consultas 3--5} & \textit{Ej.: Decisión tomada} \\
+\bottomrule
+\end{tabularx}
+\caption{Resumen de mejoras aplicadas respecto al esquema del Hito 1.}
+\end{table}

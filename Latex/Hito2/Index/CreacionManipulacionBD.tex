@@ -1,0 +1,42 @@
+\section{Creación y Manipulación de la Base de Datos}
+\label{sec:creacion_manipulacion}
+
+\subsection{Definición de la base de datos (SQL DDL --- \texttt{DDLGrupo11.sql})}
+
+\subsubsection*{1. Entorno SGBD y tipos de datos}
+\todo{Justificar el empleo de Oracle SQL y detallar la correspondencia de tipos de datos (\texttt{VARCHAR2}, \texttt{CHAR}, \texttt{DATE}, etc.) respecto a los esquemas genéricos del Hito 1.}
+
+\subsubsection*{2. Claves e integridad referencial}
+\todo{Explicar la definición de claves primarias (\texttt{PRIMARY KEY}), claves alternativas (\texttt{UNIQUE NOT NULL} en \texttt{UDI\_DI}) y políticas de integridad referencial (\texttt{ON DELETE}) para las claves ajenas.}
+
+\subsubsection*{3. Implementación de restricciones de dominio y semánticas (\texttt{RI1}--\texttt{RI7})}
+\todo{Documentar las restricciones \texttt{CHECK} de dominio (\texttt{clase\_riesgo}, \texttt{es\_implantable}, \texttt{sujeto\_prescripcion}, fechas) y detallar cómo se implementan \textbf{RI1}--\textbf{RI7}: \texttt{CHECK} en tabla para \textbf{RI5} y \textbf{RI7}, y \textit{triggers} en Oracle para las restricciones entre tablas (\textbf{RI1}, \textbf{RI2}, \textbf{RI3}, \textbf{RI4} y \textbf{RI6}).}
+
+\subsubsection*{4. Comparativa con el script/esquema del Hito 1}
+\todo{Indicar explícitamente si el DDL en \texttt{DDLGrupo11.sql} coincide exactamente con los esquemas del Hito 1 o incorpora mejoras documentadas en la Sección~\ref{sec:diseno_relacional}.}
+
+\subsection{Población de la base de datos (\texttt{DMLInsercionGrupo11.sql})}
+
+\todo{Describir la instancia de prueba insertada en \texttt{DMLInsercionGrupo11.sql}, justificando que cubre todas las restricciones de integridad y las casuísticas de las cinco consultas (distribuidor con NIF \texttt{'ABDCDE'}, operaciones en \texttt{CyL}, producto distribuido en todo el territorio nacional, etc.), manteniendo \texttt{DDLGrupo11.sql} independiente de los datos de prueba.}
+
+\subsection{Transacciones propuestas del Hito 1 (\texttt{DMLGrupo11.sql})}
+
+\todo{Seleccionar tres de las seis transacciones especificadas en el Hito 1 (T1--T6), justificar su funcionamiento e incluir las sentencias SQL implementadas en \texttt{DMLGrupo11.sql}.}
+
+\subsubsection*{Transacción 1: \textit{[Indicar Tx seleccionada]}}
+\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Insertar sentencias SQL de la transaccion 1
+\end{lstlisting}
+
+\subsubsection*{Transacción 2: \textit{[Indicar Ty seleccionada]}}
+\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Insertar sentencias SQL de la transaccion 2
+\end{lstlisting}
+
+\subsubsection*{Transacción 3: \textit{[Indicar Tz seleccionada]}}
+\todo{Explicación de la transacción y su efecto sobre la base de datos.}
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Insertar sentencias SQL de la transaccion 3
+\end{lstlisting}

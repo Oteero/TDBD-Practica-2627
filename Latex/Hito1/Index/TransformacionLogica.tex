@@ -1,0 +1,181 @@
+\section{Transformación al Nivel Lógico}
+\label{sec:transformacion_logica}
+
+Una vez validado el esquema conceptual definitivo, se aborda la fase de diseño lógico, cuyo objetivo es transformar el diagrama Entidad/Relación obtenido en un conjunto de esquemas relacionales (tablas), especificando sus claves primarias, claves candidatas, claves ajenas y restricciones de integridad, con independencia del SGBD físico.
+
+\subsection{Decisiones y reglas de transformación aplicadas}
+
+Siguiendo las reglas de transformación del modelo conceptual al modelo lógico, se justifican a continuación todas las decisiones adoptadas para cada elemento del esquema E/R:
+
+\subsubsection*{1. Transformación de tipos de entidad fuertes}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Regla aplicada:} Todo tipo de entidad fuerte del diagrama E/R se transforma en una relación (tabla) con el mismo nombre, sus mismos atributos y su identificador primario (\texttt{id}) como clave primaria (\texttt{PK}).
+    \item \textbf{Aplicación y justificación:} Se aplica directamente sobre las entidades fuertes independientes \\ \texttt{COMUNIDAD\_AUTONOMA} (\texttt{PK: cod\_ccaa}), \texttt{ESTABLECIMIENTO\_ALMACEN} (\texttt{PK: cod\_establecimiento}),\\ \texttt{ORGANISMO\_NOTIFICADO} (\texttt{PK: num\_id\_CE}), \texttt{CERTIFICADO\_CONFORMIDAD} (\texttt{PK: cod\_certificado}) y \texttt{SUMINISTRO} (\texttt{PK: id\_suministro}), así como sobre las entidades raíz de las tres jerarquías del esquema: \texttt{ENTIDAD} (\texttt{PK: id\_entidad}), \texttt{PERSONA} (\texttt{PK: DNI\_NIE}) y \texttt{PRODUCTO\_SANITARIO} (\texttt{PK: id\_producto}).
+\end{itemize}
+
+\subsubsection*{2. Transformación de tipos de entidad débiles}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Regla aplicada:} Una entidad débil genera una tabla con el mismo nombre, que incorpora sus atributos propios más la clave primaria de la entidad fuerte de la que depende, formando con ella su clave primaria compuesta. La relación de dependencia queda absorbida automáticamente en esta transformación.
+    \item \textbf{Aplicación y justificación:} La entidad débil \texttt{LOTE\_UNIDAD} depende en identificación y existencia de \texttt{PRODUCTO\_SERIE} a través de la relación \texttt{pertenecer\_lote}. Por tanto, se transforma en la tabla \texttt{LOTE\_UNIDAD} con clave primaria compuesta \texttt{(id\_producto, num\_serie\_lote)}, donde \texttt{id\_producto} actúa simultáneamente como clave ajena (\texttt{FK}) referenciando a \texttt{PRODUCTO\_SERIE(id\_producto)}, e incluye su atributo propio \texttt{UDI\_completo}.
+\end{itemize}
+
+\subsubsection*{3. Transformación de jerarquías de especialización/generalización (Subconjuntos)}
+Contemplamos tres alternativas para transformar una jerarquía de subconjuntos: \textbf{Opción a)} crear una tabla para cada tipo de entidad (tanto el supertipo como cada subtipo); \textbf{Opción b)} crear una tabla únicamente para cada uno de los subconjuntos (propagando los atributos del padre); y \textbf{Opción c)} crear una única tabla para la entidad general (incorporando todos los atributos de los subtipos y un atributo discriminador). La elección se fundamenta en las propiedades de cobertura y en las transacciones más frecuentes:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Jerarquía de \texttt{PRODUCTO\_SANITARIO} (\texttt{PRODUCTO\_SERIE}, \texttt{PRODUCTO\_A\_MEDIDA}, \texttt{PRODUCTO\_HOSPITALARIO}):}
+    \begin{itemize}
+        \item \textit{Regla elegida:} \textbf{Opción a)} (Una tabla para la superclase \texttt{PRODUCTO\_SANITARIO} y una tabla para cada uno de los tres subconjuntos, compartiendo \texttt{id\_producto} como \texttt{PK} y \texttt{FK}).
+        \item \textit{Razón:} Aunque la cobertura es total y exclusiva (Partición \texttt{P}), los tres subtipos participan en relaciones completamente disjuntas (\texttt{PRODUCTO\_SERIE} en \texttt{comercializar} y \texttt{pertenecer\_lote}; \texttt{PRODUCTO\_A\_MEDIDA} en \texttt{poner\_en\_mercado} y \texttt{certificar\_conformidad}; \texttt{PRODUCTO\_HOSPITALARIO} en \texttt{fabricar\_uso\_exclusivo}) y poseen identificadores alternativos o atributos exclusivos (como \texttt{UDI-DI}, que es clave alternativa \texttt{UNIQUE} únicamente en \texttt{PRODUCTO\_SERIE}). Aplicar la Opción c) generaría numerosos valores nulos y claves ajenas condicionales, mientras que la Opción b) impediría mantener un catálogo unificado de identificadores \texttt{id\_producto}. La Opción a) preserva la integridad referencial estricta de cada relación sin generar valores nulos.
+    \end{itemize}
+
+    \item \textbf{Jerarquía de \texttt{ENTIDAD} (\texttt{HOSPITAL}, \texttt{AGENTE\_ECONOMICO}) y subjerarquía de \\\texttt{AGENTE\_ECONOMICO} (\texttt{RESPONSABLE\_A\_MEDIDA}, \texttt{DISTRIBUIDOR\_VENDEDOR}):}
+    \begin{itemize}
+        \item \textit{Regla elegida:} \textbf{Opción a)} (Una tabla para \texttt{ENTIDAD} y tablas específicas para \texttt{HOSPITAL}, \texttt{AGENTE\_ECONOMICO}, \texttt{RESPONSABLE\_A\_MEDIDA} y \texttt{DISTRIBUIDOR\_VENDEDOR}).
+        \item \textit{Razón:} Al tratarse de especializaciones parciales y potencialmente solapadas (por ejemplo, un mismo agente económico puede ser a la vez fabricante de productos a medida y distribuidor, o una entidad sanitaria puede actuar únicamente como receptora de suministros en la relación \texttt{recibir\_entidad}), la Opción b) produciría duplicidad de datos identificativos y de domicilio social, y la Opción c) llenaría de valores \texttt{NULL} las tuplas de entidades que no realizan fabricación hospitalaria (T1) o distribución (T6). Con la Opción a), las transacciones T1, T2, T5 y T6 acceden únicamente a los atributos pertinentes de cada rol.
+    \end{itemize}
+
+    \item \textbf{Jerarquía de \texttt{PERSONA} (\texttt{RESPONSABLE\_HOSPITAL}, \texttt{TECNICO\_RESPONSABLE}, \texttt{PROFESIONAL\_RECEPTOR}):}
+    \begin{itemize}
+        \item \textit{Regla elegida:} \textbf{Opción a)} (Tabla general \texttt{PERSONA} y tablas para los subconjuntos con \texttt{DNI\_NIE} como \texttt{PK} y \texttt{FK}).
+        \item \textit{Razón:} Cada uno de los tres subtipos protagoniza una relación semántica distinta en la base de datos (\texttt{designar\_responsable} en T1, \texttt{supervisar\_distribucion} en T6 y \texttt{recibir\_profesional} en T3/T4). Separar las tablas de los subtipos permite que las claves ajenas apunten directamente al subtipo correspondiente, garantizando a nivel relacional que, por ejemplo, solo un \texttt{TECNICO\_RESPONSABLE} (con su \texttt{cualificacion\_titulacion} obligatoria) pueda supervisar a un distribuidor.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection*{4. Transformación de relaciones binarias varios a uno (\texttt{1-N})}
+Según las pautas de diseño lógico, una relación binaria \texttt{1-N} puede transformarse de dos maneras: \textbf{Opción a)} creando una nueva tabla equivalente, o \textbf{Opción b)} absorbiendo la relación hacia la tabla derivada de la entidad que participa con cardinalidad máxima \texttt{1}, incorporando como clave ajena (\texttt{FK}) la clave primaria de la otra entidad.
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Relaciones \texttt{1-N} con participación obligatoria \texttt{[1-1]} en el extremo de cardinalidad máxima 1:}
+    \begin{itemize}
+        \item \textit{Relaciones afectadas:} \texttt{tener\_sede\_en} (extremo \texttt{[1-1]} en \texttt{ENTIDAD}), \texttt{designar\_responsable} (extremo \texttt{[1-1]} en \texttt{HOSPITAL}), \texttt{fabricar\_uso\_exclusivo} (extremo \texttt{[1-1]} en \texttt{PRODUCTO\_HOSPITALARIO}), \texttt{poner\_en\_mercado} (extremo \texttt{[1-1]} en \texttt{PRODUCTO\_A\_MEDIDA}), \texttt{emitir\_certificado} (extremo \texttt{[1-1]} en \texttt{CERTIFICADO\_CONFORMIDAD}), \texttt{disponer\_instalacion} y \texttt{ubicado\_en} (ambas con extremo \texttt{[1-1]} en \texttt{ESTABLECIMIENTO\_ALMACEN}), así como \texttt{proveer\_suministro} y \texttt{lote\_suministrado} (ambas con extremo \texttt{[1-1]} en \texttt{SUMINISTRO}).
+        \item \textit{Regla elegida y razón:} Se aplica en todas ellas la \textbf{Opción b) Absorción}. Dado que la cardinalidad mínima es \texttt{1}, la clave ajena absorbida nunca tomará valores nulos (\texttt{NOT NULL}), ahorrando nueve tablas adicionales y reduciendo el número de reuniones (\textit{JOIN}) necesarias en todas las transacciones.
+    \end{itemize}
+
+    \item \textbf{Relaciones \texttt{1-N} con participación opcional \texttt{[0-1]} en el extremo de cardinalidad máxima 1:}
+    \begin{itemize}
+        \item \textit{Relaciones \texttt{supervisar\_distribucion} (en \texttt{DISTRIBUIDOR\_VENDEDOR}) y \texttt{certificar\_conformidad} (en \texttt{PRODUCTO\_A\_MEDIDA}):} Se aplica la \textbf{Opción b) Absorción}, incorporando \texttt{dni\_tecnico} en \\\texttt{DISTRIBUIDOR\_VENDEDOR} y \texttt{cod\_certificado} en \texttt{PRODUCTO\_A\_MEDIDA} admitiendo valores nulos. Se elige esta opción para agilizar las transacciones T5 y T6, controlando mediante restricciones semánticas los casos en que dichos atributos son obligatorios (distribuidores que no son puntos de venta exclusiva y productos a medida implantables de clase III).
+        \item \textit{Relaciones \texttt{recibir\_entidad} y \texttt{recibir\_profesional} (en \texttt{SUMINISTRO}):} Ambas tienen cardinalidad \texttt{[0-1]} en \texttt{SUMINISTRO} porque el destinatario de un envío es, de forma excluyente, o bien una \texttt{ENTIDAD} o bien un \texttt{PROFESIONAL\_RECEPTOR} (Art. 19.1.g). Se aplica la \textbf{Opción b) Absorción} en la tabla \texttt{SUMINISTRO} añadiendo las claves ajenas \texttt{id\_entidad\_receptora} y \texttt{dni\_profesional\_receptor} (admitiendo nulos individualmente, pero sujetas a una restricción de arco exclusivo). Esto permite resolver la consulta de trazabilidad (T4) accediendo a una única tabla central \texttt{SUMINISTRO}.
+    \end{itemize}
+\end{itemize}
+
+\subsubsection*{5. Transformación de relaciones binarias varios a varios (\texttt{N-M})}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Relación \texttt{comercializar} (\texttt{AGENTE\_ECONOMICO} \texttt{[0-N]} --- \texttt{[1-N]} \texttt{PRODUCTO\_SERIE}):}
+    \item \textbf{Regla aplicada y razón:} Siguiendo la regla única para relaciones varios a varios, genera una nueva tabla \texttt{COMERCIALIZAR} cuya clave primaria compuesta está formada por las claves primarias de las dos entidades participantes \texttt{(id\_entidad, id\_producto)}, actuando ambas como claves ajenas hacia \texttt{AGENTE\_ECONOMICO} y \texttt{PRODUCTO\_SERIE}, e incluyendo todos los atributos propios de la relación (\texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion}, \texttt{fecha\_cese\_com} y \texttt{estado}).
+\end{itemize}
+
+
+\subsection{Esquemas Relacionales Resultantes}
+
+A continuación se detallan los 20 esquemas relacionales obtenidos tras aplicar las reglas anteriores. Los atributos que forman parte de la clave primaria aparecen \underline{subrayados}, las claves alternativas se indican con \textit{UNIQUE} y los atributos que admiten valores nulos se marcan con un asterisco (\texttt{*}):
+
+\begin{enumerate}[leftmargin=*]
+    \item \texttt{\textbf{COMUNIDAD\_AUTONOMA}}(\underline{\texttt{cod\_ccaa}}, \texttt{nombre\_ccaa})
+
+    \item \texttt{\textbf{ENTIDAD}}(\underline{\texttt{id\_entidad}}, \texttt{nombre}, \texttt{domicilio}, \texttt{datos\_contacto}, \texttt{cod\_ccaa\_sede})\\
+    \textit{Clave ajena:} \texttt{cod\_ccaa\_sede} \texttt{REFERENCES COMUNIDAD\_AUTONOMA(cod\_ccaa)}
+
+    \item \texttt{\textbf{PERSONA}}(\underline{\texttt{DNI\_NIE}}, \texttt{nombre\_completo}, \texttt{datos\_contacto})
+
+    \item \texttt{\textbf{RESPONSABLE\_HOSPITAL}}(\underline{\texttt{DNI\_NIE}})\\
+    \textit{Clave ajena:} \texttt{DNI\_NIE} \texttt{REFERENCES PERSONA(DNI\_NIE)}
+
+    \item \texttt{\textbf{TECNICO\_RESPONSABLE}}(\underline{\texttt{DNI\_NIE}}, \texttt{cualificacion\_titulacion})\\
+    \textit{Clave ajena:} \texttt{DNI\_NIE} \texttt{REFERENCES PERSONA(DNI\_NIE)}
+
+    \item \texttt{\textbf{PROFESIONAL\_RECEPTOR}}(\underline{\texttt{DNI\_NIE}}, \texttt{tipo\_profesional})\\
+    \textit{Clave ajena:} \texttt{DNI\_NIE} \texttt{REFERENCES PERSONA(DNI\_NIE)}
+
+    \item \texttt{\textbf{HOSPITAL}}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_inicio\_fab}, \texttt{fecha\_cese\_fab}*, \texttt{declaracion\_art5\_5e}, \texttt{doc\_tecnica\_art5\_5}, \texttt{dni\_responsable})\\
+    \textit{Claves ajenas:} 
+    \begin{itemize}
+        \item \texttt{id\_entidad} \texttt{REFERENCES ENTIDAD(id\_entidad)}
+        \item \texttt{dni\_responsable} \texttt{REFERENCES RESPONSABLE\_HOSPITAL(DNI\_NIE)}
+    \end{itemize}
+
+    \item \texttt{\textbf{AGENTE\_ECONOMICO}}(\underline{\texttt{id\_entidad}}, \texttt{tipo\_agente}, \texttt{decl\_reprocesamiento\_UE}*)\\
+    \textit{Clave ajena:} \texttt{id\_entidad} \texttt{REFERENCES ENTIDAD(id\_entidad)}
+
+    \item \texttt{\textbf{RESPONSABLE\_A\_MEDIDA}}(\underline{\texttt{id\_entidad}}, \texttt{rol\_art21}, \texttt{fecha\_alta\_reg21}, \texttt{fecha\_cese\_reg21}*)\\
+    \textit{Clave ajena:} \texttt{id\_entidad} \texttt{REFERENCES AGENTE\_ECONOMICO(id\_entidad)}
+
+    \item \texttt{\textbf{DISTRIBUIDOR\_VENDEDOR}}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_com\_inicio\_sede}, \texttt{es\_punto\_venta\_exclusivo}, \texttt{dni\_tecnico}*)\\
+    \textit{Claves ajenas:} 
+    \begin{itemize}
+        \item \texttt{id\_entidad} \texttt{REFERENCES AGENTE\_ECONOMICO(id\_entidad)}
+        \item \texttt{dni\_tecnico} \texttt{REFERENCES TECNICO\_RESPONSABLE(DNI\_NIE)}
+    \end{itemize}
+
+    \item \texttt{\textbf{ESTABLECIMIENTO\_ALMACEN}}(\underline{\texttt{cod\_establecimiento}}, \texttt{direccion}, \texttt{tipo\_instalacion}, \texttt{tipos\_productos}, \\\texttt{fecha\_comunicacion\_ccaa}, \texttt{id\_distribuidor}, \texttt{cod\_ccaa})\\
+    \textit{Claves ajenas:}
+    \begin{itemize}
+        \item \texttt{id\_distribuidor} \texttt{REFERENCES DISTRIBUIDOR\_VENDEDOR(id\_entidad)}
+        \item \texttt{cod\_ccaa} \texttt{REFERENCES COMUNIDAD\_AUTONOMA(cod\_ccaa)}
+    \end{itemize}
+
+    \item \texttt{\textbf{PRODUCTO\_SANITARIO}}(\underline{\texttt{id\_producto}}, \texttt{nombre\_comercial}, \texttt{modelo}, \texttt{tipo\_producto}, \texttt{clase\_riesgo}, \\\texttt{es\_implantable}, \texttt{sujeto\_prescripcion})
+
+    \item \texttt{\textbf{PRODUCTO\_HOSPITALARIO}}(\underline{\texttt{id\_producto}}, \texttt{id\_hospital})\\
+    \textit{Claves ajenas:}
+    \begin{itemize}
+        \item \texttt{id\_producto} \texttt{REFERENCES PRODUCTO\_SANITARIO(id\_producto)}
+        \item \texttt{id\_hospital} \texttt{REFERENCES HOSPITAL(id\_entidad)}
+    \end{itemize}
+
+    \item \texttt{\textbf{PRODUCTO\_SERIE}}(\underline{\texttt{id\_producto}}, \texttt{UDI\_DI})\\
+    \textit{Clave alternativa (candidata):} \texttt{UNIQUE(UDI\_DI) NOT NULL}\\
+    \textit{Clave ajena:} \texttt{id\_producto} \texttt{REFERENCES PRODUCTO\_SANITARIO(id\_producto)}
+
+    \item \texttt{\textbf{ORGANISMO\_NOTIFICADO}}(\underline{\texttt{num\_id\_CE}}, \texttt{nombre\_organismo})
+
+    \item \texttt{\textbf{CERTIFICADO\_CONFORMIDAD}}(\underline{\texttt{cod\_certificado}}, \texttt{fecha\_emision}, \texttt{estado}, \texttt{num\_id\_CE})\\
+    \textit{Clave ajena:} \texttt{num\_id\_CE} \texttt{REFERENCES ORGANISMO\_NOTIFICADO(num\_id\_CE)}
+
+    \item \texttt{\textbf{PRODUCTO\_A\_MEDIDA}}(\underline{\texttt{id\_producto}}, \texttt{codigo}, \texttt{descripcion}, \texttt{id\_responsable\_medida}, \texttt{cod\_certificado}*)\\
+    \textit{Claves ajenas:}
+    \begin{itemize}
+        \item \texttt{id\_producto} \texttt{REFERENCES PRODUCTO\_SANITARIO(id\_producto)}
+        \item \texttt{id\_responsable\_medida} \texttt{REFERENCES RESPONSABLE\_A\_MEDIDA(id\_entidad)}
+        \item \texttt{cod\_certificado} \texttt{REFERENCES CERTIFICADO\_CONFORMIDAD(cod\_certificado)}
+    \end{itemize}
+
+    \item \texttt{\textbf{COMERCIALIZAR}}(\underline{\texttt{id\_agente}}, \underline{\texttt{id\_producto}}, \texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \\\texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion}, \texttt{fecha\_cese\_com}*, \texttt{estado})\\
+    \textit{Claves ajenas:}
+    \begin{itemize}
+        \item \texttt{id\_agente} \texttt{REFERENCES AGENTE\_ECONOMICO(id\_entidad)}
+        \item \texttt{id\_producto} \texttt{REFERENCES PRODUCTO\_SERIE(id\_producto)}
+    \end{itemize}
+
+    \item \texttt{\textbf{LOTE\_UNIDAD}}(\underline{\texttt{id\_producto}}, \underline{\texttt{num\_serie\_lote}}, \texttt{UDI\_completo}*)\\
+    \textit{Clave ajena:} \texttt{id\_producto} \texttt{REFERENCES PRODUCTO\_SERIE(id\_producto)}
+
+    \item \texttt{\textbf{SUMINISTRO}}(\underline{\texttt{id\_suministro}}, \texttt{fecha\_entrega}, \texttt{id\_producto}, \texttt{num\_serie\_lote}, \texttt{id\_proveedor}, \\\texttt{id\_entidad\_receptora}*, \texttt{dni\_profesional\_receptor}*)\\
+    \textit{Claves ajenas:}
+    \begin{itemize}
+        \item \texttt{(id\_producto, num\_serie\_lote)} \texttt{REFERENCES LOTE\_UNIDAD(id\_producto, num\_serie\_lote)}
+        \item \texttt{id\_proveedor} \texttt{REFERENCES AGENTE\_ECONOMICO(id\_entidad)}
+        \item \texttt{id\_entidad\_receptora} \texttt{REFERENCES ENTIDAD(id\_entidad)}
+        \item \texttt{dni\_profesional\_receptor} \texttt{REFERENCES PROFESIONAL\_RECEPTOR(DNI\_NIE)}
+    \end{itemize}
+\end{enumerate}
+
+\newpage
+\subsection{Restricciones de Integridad}
+
+Como último paso del diseño lógico, se definen las restricciones de integridad que garantizan la consistencia de la base de datos conforme al Real Decreto 192/2023:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Restricciones de Integridad de Entidad:} Ningún atributo que forme parte de la clave primaria (\underline{subrayados}) de cualquiera de las relaciones del esquema puede tomar valores nulos (\texttt{NOT NULL}). Asimismo, la clave alternativa \texttt{UDI\_DI} en \texttt{PRODUCTO\_SERIE} es única y no nula.
+    \item \textbf{Restricciones de Integridad Referencial:} Todo valor no nulo de una clave ajena (\texttt{FK}) debe coincidir con un valor existente de la clave primaria (\texttt{PK}) en la relación referenciada, según se ha especificado en cada tabla del apartado anterior.
+    \item \textbf{Otras Restricciones (Semánticas y de Dominio):}
+    \begin{enumerate}
+        \item \textbf{RI1 (Cobertura total y exclusiva de \texttt{PRODUCTO\_SANITARIO} - Suposición S3):} Todo \texttt{id\_producto} presente en \texttt{PRODUCTO\_SANITARIO} debe existir en una, y solo una, de las tres tablas subtipo: \\\texttt{PRODUCTO\_SERIE}, \texttt{PRODUCTO\_A\_MEDIDA} o \texttt{PRODUCTO\_HOSPITALARIO}.
+        \item \textbf{RI2 (Limitación de fabricación en hospitales - Art. 9.3):} Para todo producto registrado en \texttt{PRODUCTO\_HOSPITALARIO}, su tupla correspondiente en \texttt{PRODUCTO\_SANITARIO} debe cumplir que \texttt{clase\_riesgo NOT IN ('IIb', 'III')} y \texttt{es\_implantable = 'N'}.
+        \item \textbf{RI3 (Exención de farmacias en el Registro de Comercialización - Art. 18.4):} Ningún agente económico que sea oficina de farmacia o punto de venta exclusiva al público (\texttt{es\_punto\_venta\_exclusivo = 'S'} en \texttt{DISTRIBUIDOR\_VENDEDOR}) puede figurar como \texttt{id\_agente} en la tabla \texttt{COMERCIALIZAR}.
+        \item \textbf{RI4 (Obligatoriedad de \texttt{UDI\_completo} en trazabilidad - Art. 19.1.c):} En la tabla \texttt{LOTE\_UNIDAD}, si el producto asociado tiene en \texttt{PRODUCTO\_SANITARIO} \texttt{clase\_riesgo = 'III'} y \texttt{es\_implantable = 'S'}, el atributo \texttt{UDI\_completo} no puede ser nulo (\texttt{NOT NULL}).
+        \item \textbf{RI5 (Exclusividad del receptor en \texttt{SUMINISTRO} - Art. 19.1.g):} En toda tupla de la tabla \texttt{SUMINISTRO}, exactamente uno de los dos atributos de destino (\texttt{id\_entidad\_receptora} o \\\texttt{dni\_profesional\_receptor}) debe ser no nulo y el otro debe ser \texttt{NULL} (\texttt{CHECK ((id\_entidad\_receptora IS NOT NULL AND dni\_profesional\_receptor IS NULL) OR (id\_entidad\_receptora IS NULL AND dni\_profesional\_receptor IS NOT NULL))}).
+        \item \textbf{RI6 (Certificado obligatorio en productos a medida implantables de clase III - Art. 21.1):} En \texttt{PRODUCTO\_A\_MEDIDA}, si el producto tiene en \texttt{PRODUCTO\_SANITARIO} \texttt{clase\_riesgo = 'III'} y \texttt{es\_implantable = 'S'}, el atributo \texttt{cod\_certificado} no puede ser nulo (\texttt{NOT NULL}).
+        \item \textbf{RI7 (Obligatoriedad de técnico responsable en distribución - Arts. 24.3.c y 25.2):} En \texttt{DISTRIBUIDOR\_VENDEDOR}, si \texttt{es\_punto\_venta\_exclusivo = 'N'}, entonces el atributo \texttt{dni\_tecnico} debe ser obligatorio (\texttt{NOT NULL}).
+    \end{enumerate}
+\end{itemize}

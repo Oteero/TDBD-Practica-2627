@@ -1,0 +1,49 @@
+\section{Planteamiento y Resolución de las Consultas (\texttt{ConsultasGrupo11.sql})}
+\label{sec:consultas}
+
+En esta sección se detalla el planteamiento relacional y la solución en Oracle SQL de cada una de las cinco consultas propuestas en el enunciado de la práctica, recogidas en el fichero \texttt{ConsultasGrupo11.sql}.
+
+\subsection{Consulta 1}
+\textbf{Enunciado:} \textit{Hospitales que producen medicamentos para su uso interno, indicando datos identificativos del hospital, y persona de contacto.}
+
+\todo{Planteamiento: explicar qué tablas participan (\texttt{HOSPITAL}, \texttt{ENTIDAD}, \texttt{PERSONA}, \texttt{PRODUCTO\_HOSPITALARIO}), cómo se enlazan mediante \texttt{JOIN} y qué condiciones aseguran que el hospital fabrique productos de uso exclusivo.}
+
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Consulta 1
+\end{lstlisting}
+
+\subsection{Consulta 2}
+\textbf{Enunciado:} \textit{Productos sanitarios comercializados por el distribuidor con NIF `ABDCDE'.}
+
+\todo{Planteamiento: explicar el recorrido desde \texttt{DISTRIBUIDOR\_VENDEDOR} (filtrado por \texttt{id\_entidad = 'ABDCDE'}) hasta \texttt{COMERCIALIZAR}, \texttt{PRODUCTO\_SERIE} y \texttt{PRODUCTO\_SANITARIO}.}
+
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Consulta 2
+\end{lstlisting}
+
+\subsection{Consulta 3}
+\textbf{Enunciado:} \textit{Productos sanitarios distribuidos en todo el territorio nacional.}
+
+\todo{Planteamiento: justificar el planteamiento de división relacional (doble \texttt{NOT EXISTS} o \texttt{GROUP BY / HAVING COUNT(DISTINCT ...)}) sobre el conjunto de todas las comunidades autónomas de \texttt{COMUNIDAD\_AUTONOMA}, especificando cómo se relaciona cada producto con las CCAA.}
+
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Consulta 3
+\end{lstlisting}
+
+\subsection{Consulta 4}
+\textbf{Enunciado:} \textit{Distribuidores que no tienen ningún producto a la venta en la Comunidad Autónoma de CyL.}
+
+\todo{Planteamiento: explicar el uso de \texttt{NOT EXISTS} (o diferencia) sobre \texttt{DISTRIBUIDOR\_VENDEDOR} y las condiciones para determinar si un distribuidor comercializa o dispone de productos a la venta en Castilla y León.}
+
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Consulta 4
+\end{lstlisting}
+
+\subsection{Consulta 5}
+\textbf{Enunciado:} \textit{Distribuidores que operan en CyL, indicando qué productos distribuyen y dónde se comercializan.}
+
+\todo{Planteamiento: explicar la selección de distribuidores que operan en Castilla y León, su unión con los productos comercializados y las comunidades/establecimientos donde se distribuyen.}
+
+\begin{lstlisting}[style=oraclesql]
+-- TODO: Consulta 5
+\end{lstlisting}

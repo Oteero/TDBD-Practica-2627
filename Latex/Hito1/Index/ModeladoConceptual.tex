@@ -1,0 +1,134 @@
+\section{Modelado Conceptual}
+\label{sec:modelado_conceptual}
+
+El diseño conceptual tiene como propósito representar de forma estructurada y completa la semántica de los datos regulados en los artículos 9, 18, 19, 21 y 24 del Real Decreto 192/2023, con independencia del Sistema Gestor de Bases de Datos que se emplee posteriormente.
+
+\subsection{Requisitos de datos y Transacciones de usuario}
+
+A partir del análisis normativo y de las suposiciones establecidas en la Sección~\ref{sec:suposiciones}, se recopilan los requisitos de datos y las transacciones más relevantes que debe soportar la base de datos:
+
+\subsubsection*{Requisitos de Datos}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{RD1. Entidades jurídicas: Agentes económicos y Hospitales (Arts. 9, 18, 19, 21 y 24):} De toda organización registrada (\texttt{ENTIDAD}) se requiere su identificador único (\texttt{id\_entidad}, correspondiente a su NIF/CIF o código sanitario según S1), \texttt{nombre}, \texttt{domicilio}, \texttt{datos\_contacto} y la Comunidad Autónoma donde radica su sede social. Si actúa como \texttt{AGENTE\_ECONOMICO}, se almacena su \texttt{tipo\_agente} y, para fabricantes que reprocesen productos de un solo uso, la declaración de que el reprocesamiento se efectúa en la UE (\texttt{decl\_reprocesamiento\_UE}, Art. 18.2.f).
+    \item \textbf{RD2. Personas físicas: Responsables y Profesionales (Arts. 9.5, 19.1.g y 24.3.c):} De cada \texttt{PERSONA} se almacena su \texttt{DNI\_NIE}, \texttt{nombre\_completo} y \texttt{datos\_contacto}. Según su función, se distingue entre el responsable de fabricación hospitalaria (\texttt{RESPONSABLE\_HOSPITAL}), el técnico responsable de distribución/venta (\texttt{TECNICO\_RESPONSABLE}, del que se guarda su \texttt{cualificacion\_titulacion}) y el profesional receptor de suministros (\texttt{PROFESIONAL\_RECEPTOR}, del que se registra su \texttt{tipo\_profesional}: sanitario o del anexo XVI).
+    \item \textbf{RD3. Productos sanitarios y lotes/unidades trazables (Arts. 9, 18, 19, 21 y 24):} De todo \texttt{PRODUCTO\_SANITARIO} se registra un identificador interno (\texttt{id\_producto}), \texttt{nombre\_comercial}, \texttt{modelo}, \texttt{tipo\_producto}, \texttt{clase\_riesgo} (I, IIa, IIb, III), si \texttt{es\_implantable} y si está \texttt{sujeto\_prescripcion}. Se clasifica de forma total y exclusiva en: \texttt{PRODUCTO\_SERIE} (con identificador alternativo \texttt{UDI-DI}), \texttt{PRODUCTO\_A\_MEDIDA} (con \texttt{codigo} interno y \texttt{descripcion}) y \texttt{PRODUCTO\_HOSPITALARIO}. Para los productos en serie se registran sus partidas o unidades trazables (\texttt{LOTE\_UNIDAD}) identificadas por \texttt{num\_serie\_lote} junto al producto, añadiendo el \texttt{UDI\_completo} en implantes de clase III (Art. 19.1.c).
+    \item \textbf{RD4. Fabricación intrahospitalaria (Art. 9):} De todo \texttt{HOSPITAL} que fabrica productos para su uso exclusivo se almacena la comunicación a la AEMPS: \texttt{fecha\_inicio\_fab}, \texttt{fecha\_cese\_fab}, la declaración (\texttt{declaracion\_art5\_5e}), la documentación técnica (\texttt{doc\_tecnica\_art5\_5}), la persona responsable designada y los productos fabricados.
+    \item \textbf{RD5. Comercialización de productos en serie (Art. 18):} Por cada comunicación de comercialización entre un \texttt{AGENTE\_ECONOMICO} y un \texttt{PRODUCTO\_SERIE} se guarda el \texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion} (renovación anual), \texttt{fecha\_cese\_com} y \texttt{estado}.
+    \item \textbf{RD6. Trazabilidad de suministros (Art. 19):} De cada envío o suministro se requiere conocer el \texttt{LOTE\_UNIDAD} suministrado, la \texttt{fecha\_entrega}, el \texttt{AGENTE\_ECONOMICO} proveedor y el receptor del producto (\texttt{ENTIDAD} o \texttt{PROFESIONAL\_RECEPTOR}).
+    \item \textbf{RD7. Registro de Responsables de productos a medida y Certificados (Art. 21):} De cada \texttt{RESPONSABLE\_A\_MEDIDA} se registra su \texttt{rol\_art21} (fabricante o representante autorizado en España), \texttt{fecha\_alta\_reg21}, \texttt{fecha\_cese\_reg21}, los productos a medida que pone en el mercado y, para los de clase III implantables, su \texttt{CERTIFICADO\_CONFORMIDAD} (\texttt{cod\_certificado}, \texttt{fecha\_emision}, \texttt{estado}) emitido por un \texttt{ORGANISMO\_NOTIFICADO} (\texttt{num\_id\_CE}, \texttt{nombre\_organismo}).
+    \item \textbf{RD8. Distribución, venta e instalaciones (Art. 24):} De cada \texttt{DISTRIBUIDOR\_VENDEDOR} se guarda la fecha de comunicación de inicio en su sede (\texttt{fecha\_com\_inicio\_sede}), si \texttt{es\_punto\_venta\_exclusivo} (como oficinas de farmacia), su técnico responsable y sus instalaciones (\texttt{ESTABLECIMIENTO\_ALMACEN}: \texttt{cod\_establecimiento}, \texttt{direccion}, \texttt{tipo\_instalacion}, \texttt{tipos\_productos}, \texttt{fecha\_comunicacion\_ccaa} y la \texttt{COMUNIDAD\_AUTONOMA} donde se ubica).
+\end{itemize}
+
+\subsubsection*{Transacciones de Usuario}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{T1 (Alta de fabricación hospitalaria - Art. 9):} Registrar la comunicación de inicio de actividad de fabricación de un hospital ante la AEMPS, asociando la persona responsable designada, la declaración del art. 5.5.e, la documentación técnica y los productos (que no sean clase IIb, III ni implantables) que fabrica para su uso exclusivo.
+    \item \textbf{T2 (Inscripción y actualización anual en el Registro de Comercialización - Art. 18):} Registrar la comunicación de un agente económico (fabricante, importador o distribuidor, excluyendo farmacias) para comercializar un producto (no a medida) en España con su \texttt{UDI-DI}, nombre comercial, etiquetado, instrucciones de uso y fecha de inicio, permitiendo registrar su renovación anual o su fecha de cese.
+    \item \textbf{T3 (Registro de envío/suministro para trazabilidad - Art. 19):} Anotar un suministro de un lote o número de serie de un producto desde un agente económico proveedor hacia un receptor (otro agente económico, centro sanitario, oficina de farmacia o profesional), guardando la fecha de envío y el \texttt{UDI} completo si es implantable de clase III.
+    \item \textbf{T4 (Consulta de cadena de trazabilidad de un lote - Art. 19):} Dado el \texttt{UDI-DI} de un producto y un número de serie o lote, obtener el historial completo y ordenado cronológicamente de todos los agentes económicos, centros sanitarios o profesionales por los que ha pasado dicho producto.
+    \item \textbf{T5 (Inscripción en el Registro de Responsables de productos a medida - Art. 21):} Dar de alta a un fabricante o representante autorizado en España junto con el catálogo de productos a medida que introduce en el mercado y, para aquellos que sean de clase III implantables, vincular el certificado de conformidad emitido por su Organismo Notificado.
+    \item \textbf{T6 (Comunicación de actividad de distribución y venta - Art. 24):} Registrar la comunicación previa de un distribuidor o establecimiento de venta ante la Comunidad Autónoma de su sede social y las Comunidades Autónomas de sus almacenes, vinculando al técnico responsable (con su cualificación) y los tipos de productos que distribuye o vende.
+\end{itemize}
+
+
+\subsection{Propuesta inicial del Esquema Conceptual y justificación semántica}
+
+A partir de los requisitos anteriores, diseñamos una primera propuesta de esquema Entidad/Relación. A continuación documentamos y justificamos la semántica de cada elemento modelado conforme a las pautas de diseño:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Jerarquía de \texttt{ENTIDAD}:} Agrupa a las personas jurídicas y establecimientos sanitarios con identificador \texttt{id\_entidad}. Se especializa de forma parcial y solapada (un hospital o empresa podría ejercer varios roles) en \texttt{HOSPITAL} (Art. 9) y \texttt{AGENTE\_ECONOMICO} (Arts. 18 y 19). A su vez, \texttt{AGENTE\_ECONOMICO} se especializa en \texttt{RESPONSABLE\_A\_MEDIDA} (Art. 21) y \texttt{DISTRIBUIDOR\_VENDEDOR} (Art. 24), dado que ambos subtipos tienen atributos y relaciones propias exclusivas.
+    \item \textbf{Jerarquía de \texttt{PERSONA}:} Agrupa los datos comunes de las personas físicas identificadas por \texttt{DNI\_NIE} (Suposición S2), especializándose en tres subtipos según su participación semántica en el decreto: \texttt{RESPONSABLE\_HOSPITAL}, \texttt{TECNICO\_RESPONSABLE} y \texttt{PROFESIONAL\_RECEPTOR}.
+    \item \textbf{Jerarquía de \texttt{PRODUCTO\_SANITARIO}:} Define los atributos generales de cualquier producto e incorpora un identificador propio \texttt{id\_producto} (Suposición S3). Se especializa mediante una cobertura \textbf{Total y Exclusiva (Partición \texttt{P} en DB-MAIN)} en \texttt{PRODUCTO\_SERIE}, \texttt{PRODUCTO\_A\_MEDIDA} y \texttt{PRODUCTO\_HOSPITALARIO}. En \texttt{PRODUCTO\_SERIE}, el atributo \texttt{UDI-DI} se define como identificador secundario o alternativo (\texttt{id': UDI-DI}), dado que el subtipo ya hereda el identificador primario \texttt{id\_producto} de la superclase pero la normativa exige identificar los productos en serie por su código estándar \texttt{UDI-DI}.
+    \item \textbf{Entidad débil \texttt{LOTE\_UNIDAD}:} Modela cada lote o unidad física trazable (Art. 19 y S4). Es una entidad débil respecto de \texttt{PRODUCTO\_SERIE} a través de la relación \texttt{pertenecer\_lote} (\texttt{1-1} a \texttt{0-N}), formando su identificador mediante \texttt{id: pertenecer\_lote.PRODUCTO\_SERIE, num\_serie\_lote}.
+    \item \textbf{Entidades \texttt{COMUNIDAD\_AUTONOMA}, \texttt{ESTABLECIMIENTO\_ALMACEN}, \texttt{CERTIFICADO\_CONFORMIDAD} y \texttt{ORGANISMO\_NOTIFICADO}:} Se modelan como tipos de entidad fuertes con identificadores propios (\texttt{cod\_ccaa}, \texttt{cod\_establecimiento}, \texttt{cod\_certificado} y \texttt{num\_id\_CE}, respectivamente) al poseer atributos propios y participar en múltiples relaciones.
+    \item \textbf{Relación inicial de envío (\texttt{FRACCIONAR\_ENVIAR}):} En esta propuesta preliminar, la acción de suministrar un lote (Art. 19) se modela inicialmente mediante un tipo de relación \texttt{FRACCIONAR\_ENVIAR} con el atributo \texttt{fecha\_entrega}, vinculando al proveedor, al lote y al receptor. Asimismo, se incluye inicialmente una relación directa entre \texttt{DISTRIBUIDOR\_VENDEDOR} y \texttt{COMUNIDAD\_AUTONOMA} para reflejar la comunicación de los almacenes.
+\end{itemize}
+
+% TODO: Descomentar las siguientes líneas para incluir la imagen de la propuesta inicial
+\begin{figure}[H]
+     \centering
+     \includegraphics[width=\textwidth]{Recursos/propuestaInicial.png}
+     \caption{Propuesta inicial del esquema conceptual Entidad/Relación.}
+     \label{fig:esquema_inicial}
+     \end{figure}
+
+
+\subsection{Comprobaciones de calidad del diagrama E/R}
+
+Sometemos la propuesta inicial a una lista de \textbf{comprobaciones de calidad de un diagrama E/R} para detectar anomalías, redundancias o pérdidas de semántica:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}c >{\hsize=0.85\hsize}X >{\hsize=1.15\hsize}X}
+\toprule
+N.º & Pregunta de comprobación & Resultado del análisis y necesidades de mejora detectadas \\
+\midrule
+1 & ¿Todas las entidades tienen atributos? & \textbf{Cumple.} Aunque los subtipos \texttt{PRODUCTO\_HOSPITALARIO} y \texttt{RESPONSABLE\_HOSPITAL} solo heredan los atributos de su superclase, su existencia está plenamente justificada porque restringen qué subconjunto exacto participa en las relaciones \texttt{fabricar\_uso\_exclusivo} y \texttt{designar\_responsable}. \\
+\addlinespace
+2 & ¿Todas las entidades tienen identificador? & \textbf{Cumple.} Todas las entidades fuertes poseen identificador primario (\texttt{id:}), los subtipos heredan el de su superclase (añadiendo \texttt{id': UDI-DI} como alternativo en \texttt{PRODUCTO\_SERIE}) y la entidad débil \texttt{LOTE\_UNIDAD} se identifica mediante su discriminante \texttt{num\_serie\_lote} y el rol \texttt{pertenecer\_lote.PRODUCTO\_SERIE}. \\
+\addlinespace
+3 & ¿Todos los tipos de entidad representan un conjunto de individuos similares relevante? & \textbf{Cumple.} No se modela la AEMPS como entidad al tener un único individuo. Sí se modelan \texttt{COMUNIDAD\_AUTONOMA} y \texttt{ORGANISMO\_NOTIFICADO} por existir múltiples instancias relevantes. \\
+\addlinespace
+4 & ¿El identificador seleccionado representa cómo los usuarios distinguen las entidades? & \textbf{Cumple.} Se emplean identificadores reales del dominio normativo (\texttt{id\_entidad} / NIF, \texttt{DNI\_NIE}, \texttt{UDI-DI}, \texttt{cod\_certificado}, \texttt{num\_id\_CE}). \\
+\addlinespace
+5 & ¿El identificador de un tipo de entidad utiliza el de otro tipo de entidad del diagrama? & \textbf{Mejora detectada:} En la versión preliminar se contempló incluir el código del organismo notificado como atributo dentro de \texttt{CERTIFICADO\_CONFORMIDAD}. Se corrige eliminando dicho atributo y representándolo exclusivamente mediante la relación \texttt{emitir\_certificado}. \\
+\addlinespace
+6 & ¿Existen atributos ``repetidos'' que aparecen en varios tipos de entidad? & \textbf{Cumple.} El uso de las jerarquías \texttt{ENTIDAD}, \texttt{PERSONA} y \texttt{PRODUCTO\_SANITARIO} evita la repetición de atributos comunes (como \texttt{nombre}, \texttt{modelo} o \texttt{datos\_contacto}) en los subtipos. \\
+\addlinespace
+7 & ¿Es posible identificar todas las relaciones, o existen ``relaciones múltiples''? & \textbf{Necesidad de mejora crítica:} La relación \texttt{FRACCIONAR\_ENVIAR} es una \textbf{relación múltiple}. Según la suposición S5, un mismo proveedor puede suministrar fracciones del mismo \texttt{LOTE\_UNIDAD} a un mismo receptor en distintas fechas (\texttt{fecha\_entrega}). Como las relaciones se identifican únicamente por las entidades participantes, no permitiría registrar varios envíos entre los mismos actores sobre el mismo lote. Se debe transformar en una entidad \texttt{SUMINISTRO}. \\
+\addlinespace
+8 & ¿Los atributos de cada entidad son propios de ella o dependen de sus relaciones? & \textbf{Cumple.} Los atributos propios de la comercialización en España (\texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, etc.) no se colocan en \texttt{PRODUCTO\_SERIE}, sino en la relación \texttt{comercializar}, ya que dependen tanto del producto como del agente económico que lo comercializa. \\
+\addlinespace
+9 & ¿Existen ciclos? ¿Es posible eliminar alguna relación sin perder información? & \textbf{Mejora detectada:} Existía un ciclo entre \texttt{DISTRIBUIDOR\_VENDEDOR}, \texttt{ESTABLECIMIENTO\_ALMACEN} y \texttt{COMUNIDAD\_AUTONOMA}. La relación directa de comunicación de almacenes entre el distribuidor y la CCAA es derivada, pues ya se obtiene a través de \texttt{disponer\_instalacion} y \texttt{ubicado\_en}, guardando \texttt{fecha\_comunicacion\_ccaa} en \texttt{ESTABLECIMIENTO\_ALMACEN}. \\
+\addlinespace
+10 & ¿Existe información suficiente para resolver las transacciones previstas? & \textbf{Cumple tras las mejoras.} Al transformar \texttt{SUMINISTRO} en entidad y vincularla con proveedores, lotes y receptores, todas las transacciones T1--T6 disponen de los datos necesarios. \\
+\bottomrule
+\end{tabularx}
+\caption{Resultados de la validación del esquema conceptual con la lista de comprobaciones.}
+\label{tab:validacion_calidad}
+\end{table}
+
+
+\subsection{Aplicación de mejoras y Esquema Conceptual Final}
+
+Tras aplicar las mejoras detectadas en la fase de validación, se obtiene el esquema conceptual definitivo:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{designar\_responsable}} (\texttt{HOSPITAL} \texttt{[1-1]} --- \texttt{[1-N]} \texttt{RESPONSABLE\_HOSPITAL}): Todo hospital que fabrica productos para uso propio debe designar una persona responsable ante la AEMPS (Art. 9.5).
+    \item \textbf{\texttt{fabricar\_uso\_exclusivo}} (\texttt{HOSPITAL} \texttt{[1-N]} --- \texttt{[1-1]} \texttt{PRODUCTO\_HOSPITALARIO}): Un hospital fabrica uno o varios productos sanitarios internos, y cada uno de estos productos es fabricado en exclusividad por dicho hospital sin posibilidad de subcontratación ni venta a terceros (Art. 9.4, 9.6 y 9.7).
+    \item \textbf{\texttt{comercializar}} (\texttt{AGENTE\_ECONOMICO} \texttt{[0-N]} --- \texttt{[1-N]} \texttt{PRODUCTO\_SERIE}): Registra las comunicaciones al Registro de Comercialización (Art. 18), almacenando como atributos de la relación el \texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion}, \texttt{fecha\_cese\_com} y \texttt{estado}.
+    \item \textbf{\texttt{pertenecer\_lote}} (\texttt{LOTE\_UNIDAD} \texttt{[1-1]} --- \texttt{[0-N]} \texttt{PRODUCTO\_SERIE}): Relación que expresa la dependencia de identificación y existencia de cada lote o número de serie respecto a su producto comercializado en serie (Art. 19).
+    \item \textbf{Entidad \texttt{SUMINISTRO} y sus relaciones de trazabilidad (Art. 19):} Resultado de reificar la relación múltiple \texttt{FRACCIONAR\_ENVIAR}. Se identifica por \texttt{id\_suministro}, almacena la \texttt{fecha\_entrega} y se relaciona mediante:
+    \begin{itemize}
+        \item \textbf{\texttt{proveer\_suministro}} (\texttt{SUMINISTRO} \texttt{[1-1]} --- \texttt{[0-N]} \texttt{AGENTE\_ECONOMICO}): Indica el agente económico que suministra el producto (Art. 19.1.f).
+        \item \textbf{\texttt{lote\_suministrado}} (\texttt{SUMINISTRO} \texttt{[1-1]} --- \texttt{[0-N]} \texttt{LOTE\_UNIDAD}): Indica la partida o lote concreto enviado en ese suministro (Art. 19.1.d).
+        \item \textbf{\texttt{recibir\_entidad}} y \textbf{\texttt{recibir\_profesional}} (\texttt{SUMINISTRO} \texttt{[0-1]} --- \texttt{[0-N]} \texttt{ENTIDAD} / \texttt{PROFESIONAL\_RECEPTOR}): Identifican al destinatario del suministro (Art. 19.1.g).
+    \end{itemize}
+    \item \textbf{\texttt{poner\_en\_mercado}} (\texttt{RESPONSABLE\_A\_MEDIDA} \texttt{[1-N]} --- \texttt{[1-1]} \texttt{PRODUCTO\_A\_MEDIDA}): Vincula a cada fabricante o representante autorizado del Registro del Art. 21 con el catálogo de productos a medida que introduce en el mercado.
+    \item \textbf{\texttt{certificar\_conformidad}} (\texttt{PRODUCTO\_A\_MEDIDA} \texttt{[0-1]} --- \texttt{[1-N]} \texttt{CERTIFICADO\_CONFORMIDAD}): Asocia un producto a medida con su certificado de conformidad; la cardinalidad mínima en el producto es \texttt{0} porque únicamente es obligatorio para aquellos productos a medida que sean implantables de clase III (Art. 21.1).
+    \item \textbf{\texttt{emitir\_certificado}} (\texttt{CERTIFICADO\_CONFORMIDAD} \texttt{[1-1]} --- \texttt{[1-N]} \texttt{ORGANISMO\_NOTIFICADO}): Indica el Organismo Notificado que ha expedido cada certificado de conformidad (Art. 21.1).
+    \item \textbf{\texttt{tener\_sede\_en}} (\texttt{ENTIDAD} \texttt{[1-1]} --- \texttt{[0-N]} \texttt{COMUNIDAD\_AUTONOMA}): Registra la Comunidad Autónoma donde se ubica el domicilio social de la entidad (Art. 24.3).
+    \item \textbf{\texttt{supervisar\_distribucion}} (\texttt{DISTRIBUIDOR\_VENDEDOR} \texttt{[0-1]} --- \texttt{[1-N]} \texttt{TECNICO\_RESPONSABLE}): Asocia al distribuidor o vendedor con su técnico responsable; tiene cardinalidad mínima \texttt{0} porque los puntos de venta exclusiva al público están exentos de este requisito (Art. 25.2).
+    \item \textbf{\texttt{disponer\_instalacion}} (\texttt{DISTRIBUIDOR\_VENDEDOR} \texttt{[0-N]} --- \texttt{[1-1]} \texttt{ESTABLECIMIENTO\_ALMACEN}) y \textbf{\texttt{ubicado\_en}} (\texttt{ESTABLECIMIENTO\_ALMACEN} \texttt{[1-1]} --- \texttt{[0-N]} \texttt{COMUNIDAD\_AUTONOMA}): Permiten registrar los almacenes y establecimientos de cada distribuidor o vendedor y la Comunidad Autónoma ante la que se comunica cada instalación (Art. 24.3 y S6).
+\end{itemize}
+
+% TODO: Descomentar las siguientes líneas para incluir la imagen de la propuesta final
+\begin{figure}[H]
+     \centering
+     \includegraphics[width=\textwidth]{Recursos/propuestaFinal.png}
+     \caption{Propuesta final del esquema conceptual Entidad/Relación tras aplicar las mejoras.}
+     \label{fig:esquema_final}
+\end{figure}
+
+\subsubsection*{Validación del Esquema Final contra las Transacciones de Usuario}
+Comprobamos finalmente que todas las transacciones planteadas (T1--T6) pueden ejecutarse sin pérdida de información sobre el esquema final:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{T1:} Se inserta la instancia en \texttt{ENTIDAD} y su subtipo \texttt{HOSPITAL} (con fechas, declaración y documentación técnica), se vincula con \texttt{RESPONSABLE\_HOSPITAL} (subtipo de \texttt{PERSONA}) mediante \texttt{designar\_responsable} y se dan de alta los productos en \texttt{PRODUCTO\_SANITARIO} $\rightarrow$ \texttt{PRODUCTO\_HOSPITALARIO} mediante \\\texttt{fabricar\_uso\_exclusivo}.
+    \item \textbf{T2:} Se localiza el \texttt{AGENTE\_ECONOMICO} y el \texttt{PRODUCTO\_SERIE} (por su \texttt{UDI-DI}) y se crea o actualiza el enlace en la relación \texttt{comercializar} modificando sus atributos (\texttt{fecha\_ult\_actualizacion}, \texttt{estado} o \texttt{fecha\_cese\_com}).
+    \item \textbf{T3 y T4:} Para registrar un envío (T3), se identifica el \texttt{LOTE\_UNIDAD} a través de \texttt{pertenecer\_lote} con \texttt{PRODUCTO\_SERIE}, y se crea una instancia de \texttt{SUMINISTRO} con su \texttt{fecha\_entrega}, enlazándola mediante \texttt{proveer\_suministro} al proveedor, \texttt{lote\_suministrado} al lote y \texttt{recibir\_entidad}/\texttt{recibir\_profesional} al receptor. Para consultar la trazabilidad (T4), basta con buscar el \texttt{PRODUCTO\_SERIE} por su \texttt{UDI-DI}, localizar su \texttt{LOTE\_UNIDAD} por \texttt{num\_serie\_lote} y recuperar todas las instancias de \texttt{SUMINISTRO} asociadas a través de \texttt{lote\_suministrado} ordenadas por \texttt{fecha\_entrega}.
+
+    \newpage
+    
+    \item \textbf{T5:} Se da de alta la empresa en \texttt{RESPONSABLE\_A\_MEDIDA}, se vinculan sus productos en \texttt{PRODUCTO\_A\_MEDIDA} mediante \texttt{poner\_en\_mercado} y, si son de clase III implantables, se enlazan mediante \texttt{certificar\_conformidad} con su \texttt{CERTIFICADO\_CONFORMIDAD} y a través de \texttt{emitir\_certificado} con su \texttt{ORGANISMO\_NOTIFICADO}.
+    \item \textbf{T6:} Se registra el \texttt{DISTRIBUIDOR\_VENDEDOR}, la CCAA de su domicilio social mediante \texttt{tener\_sede\_en}, su técnico cualificado en \texttt{TECNICO\_RESPONSABLE} mediante \texttt{supervisar\_distribucion}, y cada uno de sus almacenes en \texttt{ESTABLECIMIENTO\_ALMACEN} mediante \texttt{disponer\_instalacion} y \texttt{ubicado\_en} hacia la \\\texttt{COMUNIDAD\_AUTONOMA} correspondiente.
+\end{itemize}

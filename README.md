@@ -4,9 +4,12 @@ Repositorio para el desarrollo de la práctica de **Tecnologías y Diseño de Ba
 
 ## Estructura del repositorio
 - `docs/`: Enunciado de la práctica y normativa de referencia (`BOE-A-2023-7416.pdf`).
+- `Latex/`: Fuentes LaTeX de las memorias (proyecto Overleaf):
+  - `Latex/Recursos/`: Logo y diagramas compartidos.
+  - `Latex/Hito1/`: Código fuente LaTeX del Hito 1 (`Hito1Grupo11.tex` + `Index/`).
+  - `Latex/Hito2/`: Código fuente LaTeX del Hito 2 (`Hito2Grupo11.tex` + `Index/`).
 - `hito1/`: Entrega del Hito 1 (Modelo E/R y documentación en [hito1/HITO1.md](hito1/HITO1.md)).
-- `hito2/`: Desarrollo del Hito 2 (Oracle SQL y memoria en LaTeX):
-  - `Hito2Grupo11.tex`: Plantilla de la memoria para generar `Hito2Grupo11.pdf`.
+- `hito2/`: Scripts SQL del Hito 2 (Oracle SQL):
   - `DDLGrupo11.sql`: Script de creación de la base de datos.
   - `DMLInsercionGrupo11.sql`: Script de inserción de datos de prueba.
   - `DMLGrupo11.sql`: Tres transacciones seleccionadas del Hito 1.
