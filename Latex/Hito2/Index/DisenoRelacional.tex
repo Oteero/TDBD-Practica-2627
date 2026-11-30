@@ -1,164 +1,357 @@
 \section{Diseño Relacional}
 \label{sec:diseno_relacional}
 
-\subsection{Metodología de análisis de dependencias funcionales y normalización}
+En este apartado se definen las dependencias funcionales (DF) que se cumplen en cada uno de los 20 esquemas relacionales de partida y se examina su nivel de normalización. El objetivo es comprobar que el diseño lógico obtenido en el Hito 1 no presenta redundancias que provoquen anomalías de inserción, modificación o borrado y, en caso contrario, aplicar el algoritmo de descomposición correspondiente.
 
-\todo{Explicar los criterios de evaluación aplicados sobre los 20 esquemas de partida: comprobación de atomicidad (1FN), eliminación de dependencias parciales respecto a claves candidatas (2FN), eliminación de dependencias transitivas (3FN) y verificación de que todo determinante de una DF no trivial sea superclave (FNBC).}
+\subsection{Metodología aplicada}
+
+Se ha seguido el proceso de diseño relacional visto en el Tema 8 de la asignatura:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Obtención del conjunto de dependencias funcionales $F$.} Una DF $X \DF Y$ se cumple en un esquema $R$ si, para cualquier instancia válida de $R$, dos tuplas que coinciden en $X$ coinciden también en $Y$ ($t_1[X]=t_2[X] \Rightarrow t_1[Y]=t_2[Y]$). Las DF son, por tanto, \textbf{restricciones semánticas}: no se deducen de los datos de ejemplo, sino del significado de los atributos según el Real Decreto 192/2023, los requisitos de datos recogidos en el Hito 1 y las suposiciones S1--S9. Para cada relación se indica la semántica de cada DF y, además, se analizan explícitamente las \textbf{DF candidatas que se han descartado} (por ejemplo, DF entre atributos no clave), puesto que son precisamente las que podrían romper la 3FN o la FNBC.
+    \item \textbf{Cálculo del equivalente minimal.} Se pasan las DF a forma canónica (un único atributo en el consecuente), se eliminan atributos extraños y se eliminan DF redundantes. Por brevedad, en cada relación se muestra $F$ agrupando los consecuentes que comparten antecedente (regla de unión); su forma canónica se obtiene de inmediato aplicando la regla de descomposición.
+    \item \textbf{Obtención de las claves candidatas} mediante el cierre de conjuntos de atributos $X^{+}$: $X$ es superclave si $X^{+}$ contiene todos los atributos de $R$, y es clave candidata si además ningún subconjunto propio de $X$ lo es. A partir de las claves se clasifican los atributos en \textbf{básicos} (forman parte de alguna clave candidata) y \textbf{no básicos}.
+    \item \textbf{Comprobación de las formas normales:}
+    \begin{itemize}
+        \item \textbf{1FN:} todos los dominios son atómicos (sin atributos multivaluados ni compuestos).
+        \item \textbf{2FN:} no existen DF \emph{parciales}, es decir, DF no triviales $X \DF Y$ con $Y$ no básico y $X$ subconjunto propio de una clave. Solo es relevante en relaciones con claves compuestas.
+        \item \textbf{3FN:} para toda DF no trivial $X \DF Y$, o bien $X$ es superclave, o bien $Y$ es un atributo básico (no existen DF \emph{transitivas}).
+        \item \textbf{FNBC:} para toda DF no trivial $X \DF Y$, $X$ es superclave.
+    \end{itemize}
+    \item \textbf{Descomposición (si procede).} Si alguna relación no alcanzase la FNBC se aplicaría el algoritmo de descomposición en FNBC (que garantiza la propiedad de \emph{join} sin pérdida) o, si este no conservase las dependencias, el algoritmo de síntesis en 3FN a partir del equivalente minimal.
+\end{enumerate}
+
+\textbf{Criterio sobre atributos descriptivos de texto libre.} Varios esquemas contienen atributos de texto libre (\texttt{domicilio}, \texttt{direccion}, \texttt{datos\_contacto}, \texttt{tipos\_productos}, \texttt{etiquetado}, \ldots). Se consideran \textbf{atómicos} porque ninguna transacción (T1--T6) ni consulta del enunciado accede a una parte de su valor: se almacenan y recuperan siempre como una unidad, tal y como se comunican a la administración. Este criterio se justifica caso a caso en las relaciones afectadas.
 
 \subsection{Dependencias funcionales y análisis de normalización por relación}
 
+En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las claves primarias aparecen \underline{subrayadas} y los atributos que admiten nulos se marcan con un asterisco (\texttt{*}). Los valores nulos no afectan al análisis: una DF se evalúa sobre las tuplas en las que el atributo toma valor.
+
+%-------------------------------------------------------------------------------
 \subsubsection*{1. \texttt{COMUNIDAD\_AUTONOMA}}
+\noindent\textbf{Esquema:} \texttt{COMUNIDAD\_AUTONOMA}(\underline{\texttt{cod\_ccaa}}, \texttt{nombre\_ccaa})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_ccaa} $\to$ \texttt{nombre\_ccaa} (y viceversa si el nombre es único). Explicar semántica.}
-    \item \textbf{Claves candidatas:} \texttt{cod\_ccaa} (valorar \texttt{nombre\_ccaa} como clave alternativa).
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{DF:} $F = \{$\ \texttt{cod\_ccaa} \DF \texttt{nombre\_ccaa};\ \ \texttt{nombre\_ccaa} \DF \texttt{cod\_ccaa}\ $\}$
+    \item \textbf{Semántica:} cada Comunidad Autónoma se identifica por un código oficial único y tiene un único nombre oficial. Recíprocamente, no existen dos Comunidades Autónomas con el mismo nombre, por lo que el nombre también determina el código.
+    \item \textbf{Claves candidatas:} $\{\texttt{cod\_ccaa}\}^{+} = U$ y $\{\texttt{nombre\_ccaa}\}^{+} = U$. Hay dos claves candidatas: \texttt{cod\_ccaa} (primaria) y \texttt{nombre\_ccaa} (alternativa). Todos los atributos son básicos.
+    \item \textbf{Forma normal:} \textbf{FNBC}. Los dos determinantes son claves candidatas.
+    \item \textbf{Consecuencia en el DDL:} el análisis pone de manifiesto una clave alternativa que no se había hecho explícita en el Hito 1, por lo que se declara \texttt{UNIQUE (nombre\_ccaa)} (restricción \texttt{uq\_ccaa\_nombre}).
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{2. \texttt{ENTIDAD}}
+\noindent\textbf{Esquema:} \texttt{ENTIDAD}(\underline{\texttt{id\_entidad}}, \texttt{nombre}, \texttt{domicilio}, \texttt{datos\_contacto}, \texttt{cod\_ccaa\_sede})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{nombre, domicilio, datos\_contacto, cod\_ccaa\_sede}. Explicar semántica.}
-    \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
-    \item \textbf{Nivel de normalización:} \todo{Analizar atomicidad de \texttt{datos\_contacto} respecto a 1FN y comprobar 2FN/3FN/FNBC.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{nombre, domicilio, datos\_contacto, cod\_ccaa\_sede}\ $\}$
+    \item \textbf{Semántica:} \texttt{id\_entidad} es el NIF o código de registro sanitario que identifica unívocamente a un hospital, agente económico u oficina de farmacia (S1). Cada entidad tiene una única razón social, un único domicilio social, unos datos de contacto y su sede en una única Comunidad Autónoma (S6).
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{nombre} $\DF$ \texttt{id\_entidad}: no se cumple; distintas entidades pueden compartir denominación (p.\,ej., ``Farmacia Plaza Mayor'' en distintos municipios).
+        \item \texttt{domicilio} $\DF$ \texttt{cod\_ccaa\_sede}: no se cumple. El domicilio es un texto libre que no incluye obligatoriamente el municipio, y una misma dirección (``Plaza Mayor 8'') existe en localidades de Comunidades distintas; por tanto, dos tuplas con el mismo \texttt{domicilio} pueden tener distinta \texttt{cod\_ccaa\_sede}. Si se estructurase la dirección (vía, municipio, provincia) aparecería una DF transitiva \texttt{municipio} $\DF$ \texttt{cod\_ccaa}, pero ese nivel de detalle no es requerido por los artículos estudiados.
+    \end{itemize}
+    \item \textbf{1FN:} \texttt{datos\_contacto} se trata como un único valor atómico (la información de contacto comunicada), ya que ninguna transacción ni consulta lo descompone.
+    \item \textbf{Claves candidatas:} $\{\texttt{id\_entidad}\}^{+} = U$. Única clave: \texttt{id\_entidad}.
+    \item \textbf{Forma normal:} \textbf{FNBC}. El único determinante es la clave.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{3. \texttt{PERSONA}}
+\noindent\textbf{Esquema:} \texttt{PERSONA}(\underline{\texttt{DNI\_NIE}}, \texttt{nombre\_completo}, \texttt{datos\_contacto})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{nombre\_completo, datos\_contacto}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{nombre\_completo, datos\_contacto}\ $\}$
+    \item \textbf{Semántica:} toda persona física (responsable de fabricación hospitalaria, técnico responsable o profesional receptor) se identifica por su DNI o NIE, y tiene un único nombre completo y unos datos de contacto (S2).
+    \item \textbf{DF analizadas y descartadas:} \texttt{nombre\_completo} $\DF$ \texttt{DNI\_NIE} no se cumple (existen homónimos).
     \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
-    \item \textbf{Nivel de normalización:} \todo{Analizar atomicidad de \texttt{datos\_contacto} respecto a 1FN y comprobar 2FN/3FN/FNBC.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{4. \texttt{RESPONSABLE\_HOSPITAL}}
+\noindent\textbf{Esquema:} \texttt{RESPONSABLE\_HOSPITAL}(\underline{\texttt{DNI\_NIE}})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{Relación formada únicamente por la clave \texttt{DNI\_NIE} (sin DFs no triviales).}
+    \item \textbf{DF:} $F = \emptyset$ (solo se cumplen DF triviales).
+    \item \textbf{Semántica:} la relación recoge el subconjunto de personas designadas como responsables de la fabricación en un hospital (Art. 9). No tiene atributos propios; sus datos personales están en \texttt{PERSONA}.
     \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
-    \item \textbf{Nivel de normalización:} \todo{FNBC por carecer de atributos no primos.}
+    \item \textbf{Forma normal:} \textbf{FNBC}. Una relación sin DF no triviales está trivialmente en FNBC.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{5. \texttt{TECNICO\_RESPONSABLE}}
+\noindent\textbf{Esquema:} \texttt{TECNICO\_RESPONSABLE}(\underline{\texttt{DNI\_NIE}}, \texttt{cualificacion\_titulacion})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{cualificacion\_titulacion}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{cualificacion\_titulacion}\ $\}$
+    \item \textbf{Semántica:} de cada técnico responsable de distribución se registra la cualificación o titulación acreditada ante la autoridad sanitaria (Arts. 24.3.c y 25.2).
+    \item \textbf{DF analizadas y descartadas:} \texttt{cualificacion\_titulacion} $\DF$ \texttt{DNI\_NIE} no se cumple (muchos técnicos comparten titulación).
     \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{6. \texttt{PROFESIONAL\_RECEPTOR}}
+\noindent\textbf{Esquema:} \texttt{PROFESIONAL\_RECEPTOR}(\underline{\texttt{DNI\_NIE}}, \texttt{tipo\_profesional})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{DNI\_NIE} $\to$ \texttt{tipo\_profesional}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{tipo\_profesional}\ $\}$
+    \item \textbf{Semántica:} cada profesional sanitario que recibe directamente un producto (Art. 19.1.g) tiene un único tipo profesional registrado (médico especialista, odontólogo, \ldots).
+    \item \textbf{DF analizadas y descartadas:} \texttt{tipo\_profesional} $\DF$ \texttt{DNI\_NIE} no se cumple.
     \item \textbf{Claves candidatas:} \texttt{DNI\_NIE}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{7. \texttt{HOSPITAL}}
+\noindent\textbf{Esquema:} \texttt{HOSPITAL}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_inicio\_fab}, \texttt{fecha\_cese\_fab}*, \texttt{declaracion\_art5\_5e}, \texttt{doc\_tecnica\_art5\_5}, \texttt{dni\_responsable})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{fecha\_inicio\_fab, fecha\_cese\_fab, declaracion\_art5\_5e, doc\_tecnica\_art5\_5, dni\_responsable}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{fecha\_inicio\_fab, fecha\_cese\_fab, declaracion\_art5\_5e, doc\_tecnica\_art5\_5, dni\_responsable}\ $\}$
+    \item \textbf{Semántica:} según el Art. 9, cada hospital que fabrica productos para su uso exclusivo comunica a la AEMPS una única fecha de inicio (y, en su caso, de cese) de la actividad, aporta una declaración conforme al art. 5.5.e del Reglamento (UE) 2017/745, la documentación técnica del art. 5.5 y designa una única persona responsable.
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{dni\_responsable} $\DF$ \texttt{id\_entidad}: no se cumple; la norma no impide que una misma persona sea responsable de la fabricación en varios hospitales (por ejemplo, en un mismo área de salud).
+        \item \texttt{doc\_tecnica\_art5\_5} $\DF$ \texttt{id\_entidad}: aunque la referencia de la documentación técnica fuese única por hospital, el atributo sería una clave candidata más, por lo que el nivel de normalización no cambiaría.
+    \end{itemize}
     \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{8. \texttt{AGENTE\_ECONOMICO}}
+\noindent\textbf{Esquema:} \texttt{AGENTE\_ECONOMICO}(\underline{\texttt{id\_entidad}}, \texttt{tipo\_agente}, \texttt{decl\_reprocesamiento\_UE}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{tipo\_agente, decl\_reprocesamiento\_UE}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{tipo\_agente, decl\_reprocesamiento\_UE}\ $\}$
+    \item \textbf{Semántica:} cada agente económico tiene un tipo (fabricante, representante autorizado, importador, distribuidor, farmacia\ldots) y, opcionalmente, la declaración relativa al reprocesamiento de productos de un solo uso.
+    \item \textbf{DF analizadas y descartadas:} \texttt{tipo\_agente} $\DF$ \texttt{decl\_reprocesamiento\_UE} no se cumple: la declaración es propia de cada agente, no de su tipo.
     \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{9. \texttt{RESPONSABLE\_A\_MEDIDA}}
+\noindent\textbf{Esquema:} \texttt{RESPONSABLE\_A\_MEDIDA}(\underline{\texttt{id\_entidad}}, \texttt{rol\_art21}, \texttt{fecha\_alta\_reg21}, \texttt{fecha\_cese\_reg21}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{rol\_art21, fecha\_alta\_reg21, fecha\_cese\_reg21}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{rol\_art21, fecha\_alta\_reg21, fecha\_cese\_reg21}\ $\}$
+    \item \textbf{Semántica:} cada responsable de la puesta en el mercado de productos a medida tiene una única inscripción en el registro del Art. 21, con su rol (fabricante o representante autorizado en España) y sus fechas de alta y, en su caso, de cese.
+    \item \textbf{DF analizadas y descartadas:} ninguna DF entre atributos no clave (el rol no determina fechas ni viceversa).
     \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{10. \texttt{DISTRIBUIDOR\_VENDEDOR}}
+\noindent\textbf{Esquema:} \texttt{DISTRIBUIDOR\_VENDEDOR}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_com\_inicio\_sede}, \texttt{es\_punto\_venta\_exclusivo}, \texttt{dni\_tecnico}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_entidad} $\to$ \texttt{fecha\_com\_inicio\_sede, es\_punto\_venta\_exclusivo, dni\_tecnico}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{fecha\_com\_inicio\_sede, es\_punto\_venta\_exclusivo, dni\_tecnico}\ $\}$
+    \item \textbf{Semántica:} cada distribuidor o vendedor comunica una única vez el inicio de su actividad a la Comunidad Autónoma de su sede (Art. 24), se sabe si es punto de venta exclusiva al público y, si no lo es, tiene asignado un único técnico responsable.
+    \item \textbf{DF analizadas y descartadas:} \texttt{dni\_tecnico} $\DF$ \texttt{id\_entidad} no se impone, pues nada impide que un técnico supervise la actividad de más de una empresa. Incluso si se impusiera, \texttt{dni\_tecnico} sería clave candidata y la relación seguiría en FNBC. La regla ``si \texttt{es\_punto\_venta\_exclusivo = 'N'} entonces \texttt{dni\_tecnico} no es nulo'' (RI7) es una restricción de integridad, no una DF.
     \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{11. \texttt{ESTABLECIMIENTO\_ALMACEN}}
+\noindent\textbf{Esquema:} \texttt{ESTABLECIMIENTO\_ALMACEN}(\underline{\texttt{cod\_establecimiento}}, \texttt{direccion}, \texttt{tipo\_instalacion}, \texttt{tipos\_productos}, \texttt{fecha\_comunicacion\_ccaa}, \texttt{id\_distribuidor}, \texttt{cod\_ccaa})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_establecimiento} $\to$ \texttt{direccion, tipo\_instalacion, tipos\_productos, fecha\_comunicacion\_ccaa, id\_distribuidor, cod\_ccaa}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{cod\_establecimiento} \DF \texttt{direccion, tipo\_instalacion, tipos\_productos, fecha\_comunicacion\_ccaa, id\_distribuidor, cod\_ccaa}\ $\}$
+    \item \textbf{Semántica:} cada establecimiento o almacén comunicado según el Art. 24 tiene una única dirección y tipo de instalación, una descripción de los tipos de productos que se manejan en él, una fecha de comunicación a la Comunidad Autónoma, pertenece a un único distribuidor y está situado en una única Comunidad Autónoma.
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{id\_distribuidor} $\DF$ \texttt{cod\_ccaa}: no se cumple; según S6 un distribuidor puede tener almacenes en varias Comunidades Autónomas.
+        \item \texttt{id\_distribuidor, cod\_ccaa} $\DF$ \texttt{cod\_establecimiento}: no se cumple; un distribuidor puede tener varios almacenes en la misma Comunidad.
+        \item \texttt{direccion} $\DF$ \texttt{cod\_ccaa}: descartada por el mismo motivo que en \texttt{ENTIDAD} (dirección no estructurada). Tampoco \texttt{direccion} $\DF$ \texttt{cod\_establecimiento}, pues en un mismo centro logístico pueden coexistir instalaciones de distintos distribuidores.
+        \item \texttt{tipo\_instalacion} $\DF$ \texttt{tipos\_productos}: no se cumple; dos almacenes del mismo tipo pueden manejar productos diferentes.
+    \end{itemize}
+    \item \textbf{1FN:} \texttt{tipos\_productos} recoge la descripción textual de los tipos de productos que figura en la comunicación del Art. 24. Ninguna transacción ni consulta filtra por un tipo concreto, por lo que se considera atómico. Si en el futuro hiciera falta consultar por tipo, se descompondría en una relación \texttt{TIPO\_PRODUCTO\_ESTABLECIMIENTO(\underline{cod\_establecimiento, tipo})}.
     \item \textbf{Claves candidatas:} \texttt{cod\_establecimiento}.
-    \item \textbf{Nivel de normalización:} \todo{ATENCIÓN 1FN: evaluar si \texttt{tipos\_productos} almacena varios valores en un mismo campo (violación de 1FN que requeriría tabla auxiliar) o un valor categórico único.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{12. \texttt{PRODUCTO\_SANITARIO}}
+\noindent\textbf{Esquema:} \texttt{PRODUCTO\_SANITARIO}(\underline{\texttt{id\_producto}}, \texttt{nombre\_comercial}, \texttt{modelo}, \texttt{tipo\_producto}, \texttt{clase\_riesgo}, \texttt{es\_implantable}, \texttt{sujeto\_prescripcion})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{nombre\_comercial, modelo, tipo\_producto, clase\_riesgo, es\_implantable, sujeto\_prescripcion}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{nombre\_comercial, modelo, tipo\_producto, clase\_riesgo, es\_implantable, sujeto\_prescripcion}\ $\}$
+    \item \textbf{Semántica:} todo producto sanitario (en serie, a medida u hospitalario) se identifica por un código interno del sistema (S3) y tiene un único nombre comercial, modelo, tipo, clase de riesgo, carácter implantable o no y condición de prescripción.
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{tipo\_producto} $\DF$ \texttt{clase\_riesgo} y \texttt{tipo\_producto} $\DF$ \texttt{es\_implantable}: no se cumplen. La clase de riesgo se asigna a cada producto aplicando las reglas de clasificación del Reglamento (UE) 2017/745 (duración del contacto, invasividad, \ldots), por lo que productos del mismo tipo genérico (p.\,ej., ``Ortopedia'') pueden pertenecer a clases distintas.
+        \item \texttt{clase\_riesgo} $\DF$ \texttt{sujeto\_prescripcion}: no se cumple; la prescripción no depende únicamente de la clase.
+        \item \texttt{nombre\_comercial, modelo} $\DF$ \texttt{id\_producto}: no se garantiza (fabricantes distintos pueden coincidir en ambos). Aun en caso de cumplirse, \{\texttt{nombre\_comercial, modelo}\} sería clave candidata y no afectaría a la FNBC.
+    \end{itemize}
     \item \textbf{Claves candidatas:} \texttt{id\_producto}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{13. \texttt{PRODUCTO\_HOSPITALARIO}}
+\noindent\textbf{Esquema:} \texttt{PRODUCTO\_HOSPITALARIO}(\underline{\texttt{id\_producto}}, \texttt{id\_hospital})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{id\_hospital}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{id\_hospital}\ $\}$
+    \item \textbf{Semántica:} cada producto de fabricación intrahospitalaria lo fabrica un único hospital para su uso exclusivo (Art. 9). Un hospital puede fabricar varios productos, por lo que \texttt{id\_hospital} $\DF$ \texttt{id\_producto} no se cumple.
     \item \textbf{Claves candidatas:} \texttt{id\_producto}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{14. \texttt{PRODUCTO\_SERIE}}
+\noindent\textbf{Esquema:} \texttt{PRODUCTO\_SERIE}(\underline{\texttt{id\_producto}}, \texttt{UDI\_DI})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{UDI\_DI} y \texttt{UDI\_DI} $\to$ \texttt{id\_producto}. Explicar semántica.}
-    \item \textbf{Claves candidatas:} \texttt{id\_producto}, \texttt{UDI\_DI}.
-    \item \textbf{Nivel de normalización:} \todo{Comprobar FNBC (ambos determinantes son claves candidatas).}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{UDI\_DI};\ \ \texttt{UDI\_DI} \DF \texttt{id\_producto}\ $\}$
+    \item \textbf{Semántica:} el identificador de producto UDI-DI identifica de forma única a cada modelo de producto fabricado en serie y, a la inversa, cada producto en serie tiene un único UDI-DI (Arts. 18 y 19; S3).
+    \item \textbf{Claves candidatas:} \texttt{id\_producto} (primaria) y \texttt{UDI\_DI} (alternativa, \texttt{UNIQUE NOT NULL}). Todos los atributos son básicos.
+    \item \textbf{Forma normal:} \textbf{FNBC}. Ambos determinantes son claves.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{15. \texttt{ORGANISMO\_NOTIFICADO}}
+\noindent\textbf{Esquema:} \texttt{ORGANISMO\_NOTIFICADO}(\underline{\texttt{num\_id\_CE}}, \texttt{nombre\_organismo})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{num\_id\_CE} $\to$ \texttt{nombre\_organismo}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{num\_id\_CE} \DF \texttt{nombre\_organismo}\ $\}$
+    \item \textbf{Semántica:} cada organismo notificado se identifica por el número asignado por la Comisión Europea (S7) y tiene una única denominación. Aunque el nombre también fuese único, sería una clave candidata más y no alteraría la FNBC.
     \item \textbf{Claves candidatas:} \texttt{num\_id\_CE}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{16. \texttt{CERTIFICADO\_CONFORMIDAD}}
+\noindent\textbf{Esquema:} \texttt{CERTIFICADO\_CONFORMIDAD}(\underline{\texttt{cod\_certificado}}, \texttt{fecha\_emision}, \texttt{estado}, \texttt{num\_id\_CE})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{cod\_certificado} $\to$ \texttt{fecha\_emision, estado, num\_id\_CE}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{cod\_certificado} \DF \texttt{fecha\_emision, estado, num\_id\_CE}\ $\}$
+    \item \textbf{Semántica:} cada certificado de conformidad tiene un código único, una fecha de emisión, un estado de vigencia y lo emite un único organismo notificado (S7).
+    \item \textbf{DF analizadas y descartadas:} \texttt{num\_id\_CE} $\DF$ \texttt{estado} o \texttt{fecha\_emision} no se cumplen, ya que un organismo emite muchos certificados.
     \item \textbf{Claves candidatas:} \texttt{cod\_certificado}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{17. \texttt{PRODUCTO\_A\_MEDIDA}}
+\noindent\textbf{Esquema:} \texttt{PRODUCTO\_A\_MEDIDA}(\underline{\texttt{id\_producto}}, \texttt{codigo}, \texttt{descripcion}, \texttt{id\_responsable\_medida}, \texttt{cod\_certificado}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_producto} $\to$ \texttt{codigo, descripcion, id\_responsable\_medida, cod\_certificado}. Explicar semántica.}
-    \item \textbf{Claves candidatas:} \texttt{id\_producto} (valorar si \texttt{codigo} es único por fabricante o global).
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{codigo, descripcion, id\_responsable\_medida, cod\_certificado}\ $\}$
+    \item \textbf{Semántica:} cada producto a medida tiene un código o referencia y una descripción, lo pone en el mercado un único responsable inscrito según el Art. 21 y, si es de clase III implantable, está cubierto por un único certificado de conformidad.
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{cod\_certificado} $\DF$ \texttt{id\_responsable\_medida}: \textbf{no se cumple}. El certificado se expide al fabricante, mientras que el responsable inscrito puede ser un representante autorizado en España (\texttt{rol\_art21}). Productos cubiertos por un mismo certificado pueden, por tanto, ser puestos en el mercado por responsables distintos. Si se cumpliera, \texttt{cod\_certificado} sería un determinante no superclave y la relación no estaría en FNBC; por eso se ha analizado de forma explícita.
+        \item \texttt{id\_responsable\_medida, codigo} $\DF$ \texttt{id\_producto}: la norma no garantiza que el código sea único dentro de cada responsable, por lo que no se impone. En caso de imponerse, \{\texttt{id\_responsable\_medida, codigo}\} sería una clave candidata adicional y la relación seguiría en FNBC.
+    \end{itemize}
+    \item \textbf{Claves candidatas:} \texttt{id\_producto}.
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{18. \texttt{COMERCIALIZAR}}
+\noindent\textbf{Esquema:} \texttt{COMERCIALIZAR}(\underline{\texttt{id\_agente}, \texttt{id\_producto}}, \texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion}, \texttt{fecha\_cese\_com}*, \texttt{estado})
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{(\texttt{id\_agente}, \texttt{id\_producto}) $\to$ \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso, fecha\_inicio\_com, fecha\_ult\_actualizacion, fecha\_cese\_com, estado}. Explicar semántica.}
-    \item \textbf{Claves candidatas:} (\texttt{id\_agente}, \texttt{id\_producto}).
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_agente, id\_producto} \DF \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso, fecha\_inicio\_com, fecha\_ult\_actualizacion, fecha\_cese\_com, estado}\ $\}$
+    \item \textbf{Semántica:} la inscripción en el Registro de Comercialización (Art. 18) es una comunicación de un agente económico sobre un producto en serie concreto. Para cada par (agente, producto) se registra el nombre comercial en España, el etiquetado y las instrucciones de uso en español, la fecha de inicio, la de la última actualización anual, la de cese (si existe) y el estado.
+    \item \textbf{Cálculo de claves:} $\{\texttt{id\_agente, id\_producto}\}^{+} = U$, mientras que $\{\texttt{id\_agente}\}^{+} = \{\texttt{id\_agente}\}$ y $\{\texttt{id\_producto}\}^{+} = \{\texttt{id\_producto}\}$. Por tanto, \{\texttt{id\_agente, id\_producto}\} es superclave mínima, es decir, clave candidata.
+    \item \textbf{DF analizadas y descartadas (2FN):} al ser una clave compuesta hay que descartar DF parciales:
+    \begin{itemize}
+        \item \texttt{id\_producto} $\DF$ \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso}: no se cumple. Cada agente comunica el nombre comercial y la documentación con los que \emph{él} comercializa el producto en España (un distribuidor puede reetiquetar o traducir), de modo que el mismo producto puede figurar con distintos nombres y etiquetados según el agente.
+        \item \texttt{id\_agente} $\DF$ cualquier atributo no clave: no se cumple; un agente comercializa varios productos con fechas y estados distintos.
+    \end{itemize}
+    \item \textbf{DF analizadas y descartadas (3FN):} \texttt{fecha\_cese\_com} $\DF$ \texttt{estado} no es una DF: cuando la fecha de cese es nula, el estado puede ser \texttt{ACTIVO} o \texttt{BAJA}, y cuando no lo es, \texttt{CESADO} o \texttt{BAJA}. Tampoco \texttt{estado} determina ninguna fecha. La relación que sí existe entre ambos atributos (una comercialización activa no tiene fecha de cese y una cesada sí) es una restricción de integridad, no una DF, y se implementa con el \texttt{CHECK} \texttt{ck\_com\_estado\_cese}.
+    \item \textbf{Forma normal:} \textbf{FNBC}. El único determinante es la clave compuesta.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{19. \texttt{LOTE\_UNIDAD}}
+\noindent\textbf{Esquema:} \texttt{LOTE\_UNIDAD}(\underline{\texttt{id\_producto}, \texttt{num\_serie\_lote}}, \texttt{UDI\_completo}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{(\texttt{id\_producto}, \texttt{num\_serie\_lote}) $\to$ \texttt{UDI\_completo}. Explicar semántica.}
-    \item \textbf{Claves candidatas:} (\texttt{id\_producto}, \texttt{num\_serie\_lote}).
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_producto, num\_serie\_lote} \DF \texttt{UDI\_completo}\ $\}$
+    \item \textbf{Semántica:} \texttt{LOTE\_UNIDAD} procede de una entidad débil (S4): el número de serie o lote solo identifica la unidad dentro de su producto. El UDI completo (UDI-DI + identificador de producción) corresponde a una unidad o lote concreto, de ahí que dependa de la clave completa.
+    \item \textbf{DF analizadas y descartadas (2FN):}
+    \begin{itemize}
+        \item \texttt{num\_serie\_lote} $\DF$ \texttt{UDI\_completo}: no se cumple, ya que cada fabricante numera sus lotes y el mismo número puede repetirse en productos distintos.
+        \item \texttt{id\_producto} $\DF$ \texttt{UDI\_completo}: no se cumple; cada lote del producto tiene un UDI completo distinto.
+    \end{itemize}
+    \item \textbf{Otras DF:} \texttt{UDI\_completo} $\DF$ \texttt{id\_producto, num\_serie\_lote} sí se cumple cuando el UDI completo toma valor, pues identifica la unidad. Su determinante es entonces superclave, por lo que no viola la FNBC.
+    \item \textbf{Claves candidatas:} \{\texttt{id\_producto, num\_serie\_lote}\}.
+    \item \textbf{Forma normal:} \textbf{FNBC}.
 \end{itemize}
 
+%-------------------------------------------------------------------------------
 \subsubsection*{20. \texttt{SUMINISTRO}}
+\noindent\textbf{Esquema:} \texttt{SUMINISTRO}(\underline{\texttt{id\_suministro}}, \texttt{fecha\_entrega}, \texttt{id\_producto}, \texttt{num\_serie\_lote}, \texttt{id\_proveedor}, \texttt{id\_entidad\_receptora}*, \texttt{dni\_profesional\_receptor}*)
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Dependencias funcionales y semántica:} \todo{\texttt{id\_suministro} $\to$ \texttt{fecha\_entrega, id\_producto, num\_serie\_lote, id\_proveedor, id\_entidad\_receptora, dni\_profesional\_receptor}. Explicar semántica.}
+    \item \textbf{DF:} $F = \{$\ \texttt{id\_suministro} \DF \texttt{fecha\_entrega, id\_producto, num\_serie\_lote, id\_proveedor, id\_entidad\_receptora, dni\_profesional\_receptor}\ $\}$
+    \item \textbf{Semántica:} cada suministro (Art. 19) es un envío concreto de un lote o unidad, realizado en una fecha por un único proveedor y recibido por un único destinatario, que es o bien una entidad o bien un profesional (RI5).
+    \item \textbf{DF analizadas y descartadas:}
+    \begin{itemize}
+        \item \texttt{id\_producto, num\_serie\_lote} $\DF$ \texttt{id\_proveedor} (o receptor): no se cumple. Según S5 un mismo lote se fracciona en varios envíos y recorre la cadena de distribución pasando por distintos proveedores.
+        \item \texttt{id\_producto, num\_serie\_lote, fecha\_entrega} $\DF$ \texttt{id\_suministro}: no se cumple; el mismo día pueden enviarse partes del mismo lote a destinatarios distintos.
+        \item \texttt{id\_proveedor} $\DF$ \texttt{id\_entidad\_receptora}: no se cumple.
+    \end{itemize}
     \item \textbf{Claves candidatas:} \texttt{id\_suministro}.
-    \item \textbf{Nivel de normalización:} \todo{Indicar forma normal alcanzada y justificación.}
+    \item \textbf{Forma normal:} \textbf{FNBC}.
+\end{itemize}
+
+\subsection{Resumen del análisis y decisión de diseño}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}rlXc@{}}
+\toprule
+\textbf{\#} & \textbf{Relación} & \textbf{Claves candidatas} & \textbf{Forma normal} \\
+\midrule
+1  & \texttt{COMUNIDAD\_AUTONOMA}      & \texttt{cod\_ccaa}; \texttt{nombre\_ccaa} & FNBC \\
+2  & \texttt{ENTIDAD}                  & \texttt{id\_entidad} & FNBC \\
+3  & \texttt{PERSONA}                  & \texttt{DNI\_NIE} & FNBC \\
+4  & \texttt{RESPONSABLE\_HOSPITAL}    & \texttt{DNI\_NIE} & FNBC \\
+5  & \texttt{TECNICO\_RESPONSABLE}     & \texttt{DNI\_NIE} & FNBC \\
+6  & \texttt{PROFESIONAL\_RECEPTOR}    & \texttt{DNI\_NIE} & FNBC \\
+7  & \texttt{HOSPITAL}                 & \texttt{id\_entidad} & FNBC \\
+8  & \texttt{AGENTE\_ECONOMICO}        & \texttt{id\_entidad} & FNBC \\
+9  & \texttt{RESPONSABLE\_A\_MEDIDA}   & \texttt{id\_entidad} & FNBC \\
+10 & \texttt{DISTRIBUIDOR\_VENDEDOR}   & \texttt{id\_entidad} & FNBC \\
+11 & \texttt{ESTABLECIMIENTO\_ALMACEN} & \texttt{cod\_establecimiento} & FNBC \\
+12 & \texttt{PRODUCTO\_SANITARIO}      & \texttt{id\_producto} & FNBC \\
+13 & \texttt{PRODUCTO\_HOSPITALARIO}   & \texttt{id\_producto} & FNBC \\
+14 & \texttt{PRODUCTO\_SERIE}          & \texttt{id\_producto}; \texttt{UDI\_DI} & FNBC \\
+15 & \texttt{ORGANISMO\_NOTIFICADO}    & \texttt{num\_id\_CE} & FNBC \\
+16 & \texttt{CERTIFICADO\_CONFORMIDAD} & \texttt{cod\_certificado} & FNBC \\
+17 & \texttt{PRODUCTO\_A\_MEDIDA}      & \texttt{id\_producto} & FNBC \\
+18 & \texttt{COMERCIALIZAR}            & \{\texttt{id\_agente, id\_producto}\} & FNBC \\
+19 & \texttt{LOTE\_UNIDAD}             & \{\texttt{id\_producto, num\_serie\_lote}\} & FNBC \\
+20 & \texttt{SUMINISTRO}               & \texttt{id\_suministro} & FNBC \\
+\bottomrule
+\end{tabularx}
+\caption{Claves candidatas y forma normal de cada relación.}
+\label{tab:resumen_fn}
+\end{table}
+
+\textbf{Todas las relaciones del esquema están en FNBC}, por lo que no es necesario aplicar ningún algoritmo de descomposición y se mantienen los 20 esquemas obtenidos en el Hito 1. Al no descomponerse ninguna relación, se conservan trivialmente tanto la información (propiedad de \emph{join} sin pérdida) como las dependencias funcionales.
+
+Este resultado es coherente con el proceso de diseño seguido en el Hito 1:
+\begin{itemize}[leftmargin=*]
+    \item Cada tipo de entidad agrupaba únicamente atributos que describen a esa entidad y dependen de su identificador, de forma que las tablas derivadas de entidades tienen como único determinante su clave.
+    \item Las relaciones 1:N se transformaron por \emph{absorción} en la tabla del lado N. La clave ajena absorbida depende de la clave de esa tabla y no determina ningún otro atributo de ella, por lo que no introduce DF transitivas.
+    \item Las jerarquías se transformaron con una tabla por subtipo (opción a), evitando mezclar en una misma tabla atributos de subtipos distintos.
+    \item La única relación N:M (\texttt{comercializar}) solo contiene atributos que dependen del par completo (agente, producto), como se ha justificado en la relación 18.
 \end{itemize}
 
 \subsection{Mejoras y modificaciones respecto al Hito 1}
 
-\todo{Documentar si el esquema final se mantiene idéntico al del Hito 1 o si se incorporan mejoras (por ejemplo, descomposición de atributos multivaluados para 1FN o incorporación de vínculo geográfico producto--CCAA para resolver con precisión las consultas 3, 4 y 5).}
+El análisis de dependencias no ha requerido cambios estructurales: se mantienen las mismas 20 relaciones, con los mismos atributos y claves. Sí se han incorporado al diseño las siguientes mejoras, que se trasladan al script DDL:
 
 \begin{table}[H]
 \centering
-\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.4cm}XX@{}}
 \toprule
 \textbf{Elemento afectado} & \textbf{Razón de la mejora} & \textbf{Solución adoptada} \\
 \midrule
-\textit{Por completar} & \textit{Ej.: Revisión 1FN / Consultas 3--5} & \textit{Ej.: Decisión tomada} \\
+\texttt{COMUNIDAD\_AUTONOMA.} \texttt{nombre\_ccaa} & El análisis de DF muestra que \texttt{nombre\_ccaa} $\DF$ \texttt{cod\_ccaa}: es una clave alternativa no declarada en el Hito 1. & Restricción \texttt{UNIQUE} (\texttt{uq\_ccaa\_nombre}). \\
+\addlinespace
+Dominios de \texttt{clase\_riesgo}, indicadores S/N y \texttt{estado} de \texttt{COMERCIALIZAR} & En el Hito 1 los dominios no estaban acotados; valores fuera de rango impedirían comprobar RI2, RI3, RI4, RI6 y RI7. & Restricciones \texttt{CHECK} de dominio (Sección~\ref{sec:creacion_manipulacion}). \\
+\addlinespace
+Fechas de inicio y cese & Una fecha de cese anterior a la de inicio no tiene sentido. & \texttt{CHECK} de coherencia temporal en \texttt{HOSPITAL}, \texttt{RESPONSABLE\_A\_MEDIDA} y \texttt{COMERCIALIZAR}. \\
+\addlinespace
+\texttt{COMERCIALIZAR.estado} y \texttt{fecha\_cese\_com} & El estado y la fecha de cese podían contradecirse (comercialización activa con fecha de cese, o cesada sin ella). & \texttt{CHECK} \texttt{ck\_com\_estado\_cese}. \\
+\addlinespace
+RI1--RI7 & En el Hito 1 se enunciaron a nivel lógico, sin mecanismo de implementación. & \texttt{CHECK} de tabla (RI5, RI7) y disparadores (RI1, RI2, RI3, RI4, RI6), comprobando cada restricción entre tablas desde las dos tablas implicadas. \\
+\addlinespace
+Atributos de texto libre (\texttt{datos\_contacto}, \texttt{tipos\_productos}, direcciones) & Revisión de la 1FN. & Se mantienen como valores atómicos. Se justifica en cada relación y se deja documentada la descomposición alternativa. \\
 \bottomrule
 \end{tabularx}
-\caption{Resumen de mejoras aplicadas respecto al esquema del Hito 1.}
+\caption{Resumen de mejoras aplicadas respecto al Hito 1.}
+\label{tab:mejoras}
 \end{table}

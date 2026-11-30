@@ -1,13 +1,23 @@
 \section{Introducción}
 \label{sec:introduccion}
 
-El presente documento recoge el desarrollo del \textbf{Hito 2} de la práctica de \textit{Tecnología y Diseño de Bases de Datos} (curso 2026/27), dando continuidad al diseño conceptual y lógico realizado en el Hito 1 sobre una versión simplificada del registro de productos sanitarios regulado en el \textbf{Real Decreto 192/2023, de 21 de marzo} (\texttt{BOE-A-2023-7416}).
+El presente documento recoge el desarrollo del \textbf{Hito 2} de la práctica de \textit{Tecnología y Diseño de Bases de Datos} (curso 2026/27). Da continuidad al diseño conceptual y lógico realizado en el Hito 1 sobre una versión simplificada del registro de productos sanitarios regulado en el \textbf{Real Decreto 192/2023, de 21 de marzo} (\texttt{BOE-A-2023-7416}).
 
-El Sistema Gestor de Bases de Datos elegido para la implementación física es \textbf{Oracle SQL}, acorde con el entorno de referencia utilizado en la asignatura. Junto a esta memoria (\texttt{Hito2Grupo11.pdf}) se entregan los siguientes ficheros de código SQL:
+Siguiendo las tareas del enunciado, en este hito se ha:
+\begin{enumerate}[label=\alph*), leftmargin=*]
+    \item definido las dependencias funcionales de los esquemas relacionales obtenidos en el Hito 1 y examinado su nivel de normalización (Sección~\ref{sec:diseno_relacional});
+    \item implementado el script SQL DDL que crea la base de datos, de forma independiente de los datos de prueba (Sección~\ref{sec:creacion_manipulacion});
+    \item implementado el script SQL DML que puebla la base de datos y resuelve tres de las transacciones propuestas en el Hito 1 (Sección~\ref{sec:creacion_manipulacion});
+    \item planteado y resuelto las cinco consultas del enunciado (Sección~\ref{sec:consultas}).
+\end{enumerate}
+
+El Sistema Gestor de Bases de Datos elegido para la implementación es \textbf{Oracle}, el entorno de referencia de los laboratorios de la asignatura. Junto a esta memoria (\texttt{Hito2Grupo11.pdf}) se entregan los siguientes ficheros:
 
 \begin{itemize}[leftmargin=*]
-    \item \texttt{DDLGrupo11.sql}: Script de creación de la base de datos (tablas, claves primarias, claves alternativas, claves ajenas, restricciones de dominio y restricciones semánticas).
-    \item \texttt{DMLInsercionGrupo11.sql}: Script de población con una instancia de prueba válida que permite verificar las restricciones y consultas propuestas.
-    \item \texttt{DMLGrupo11.sql}: Script con la implementación de tres de las transacciones propuestas en el Hito 1.
-    \item \texttt{ConsultasGrupo11.sql}: Script con las cinco consultas planteadas en el enunciado de la práctica.
+    \item \texttt{DDLGrupo11.sql}: creación de la base de datos (tablas, claves primarias, alternativas y ajenas, restricciones de dominio y disparadores para las restricciones semánticas).
+    \item \texttt{DMLInsercionGrupo11.sql}: población de la base de datos con una instancia de prueba.
+    \item \texttt{DMLGrupo11.sql}: implementación de las transacciones T2, T3 y T4 del Hito 1.
+    \item \texttt{ConsultasGrupo11.sql}: las cinco consultas del enunciado.
 \end{itemize}
+
+Los scripts deben ejecutarse en ese orden: \texttt{DDLGrupo11.sql}, \texttt{DMLInsercionGrupo11.sql}, \texttt{DMLGrupo11.sql} y \texttt{ConsultasGrupo11.sql}.

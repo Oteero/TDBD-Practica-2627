@@ -242,6 +242,12 @@ CREATE TABLE COMERCIALIZAR (
     CONSTRAINT ck_com_fechas CHECK (
         fecha_ult_actualizacion >= fecha_inicio_com
         AND (fecha_cese_com IS NULL OR fecha_cese_com >= fecha_inicio_com)
+    ),
+    -- Coherencia estado/fecha de cese: una comercializacion ACTIVA no tiene fecha
+    -- de cese y una CESADA debe tenerla (BAJA admite ambos casos).
+    CONSTRAINT ck_com_estado_cese CHECK (
+        (estado <> 'ACTIVO' OR fecha_cese_com IS NULL)
+        AND (estado <> 'CESADO' OR fecha_cese_com IS NOT NULL)
     )
 );
 
@@ -279,6 +285,7 @@ CREATE TABLE SUMINISTRO (
 
 -- ----------------------------------------------------------------------------
 -- 6. Triggers para restricciones semanticas inter-tabla (RI1, RI2, RI3, RI4, RI6)
+--    Se comprueban desde las dos tablas implicadas en cada restriccion.
 -- ----------------------------------------------------------------------------
 
 -- RI1 (Exclusividad de subtipos de PRODUCTO_SANITARIO): PRODUCTO_HOSPITALARIO
@@ -407,6 +414,58 @@ BEGIN
 
     IF v_clase = 'III' AND v_implantable = 'S' AND :NEW.cod_certificado IS NULL THEN
         RAISE_APPLICATION_ERROR(-20006, 'RI6: cod_certificado es obligatorio en productos a medida clase III implantables.');
+    END IF;
+END;
+/
+
+-- RI2, RI4 y RI6 (lado de PRODUCTO_SANITARIO): impedir que un cambio posterior de
+-- clase_riesgo o es_implantable deje incumplidas las restricciones ya verificadas
+-- al insertar en PRODUCTO_HOSPITALARIO, LOTE_UNIDAD o PRODUCTO_A_MEDIDA.
+CREATE OR REPLACE TRIGGER trg_ri246_prod_sanitario
+BEFORE UPDATE OF clase_riesgo, es_implantable ON PRODUCTO_SANITARIO
+FOR EACH ROW
+DECLARE
+    v_cnt NUMBER;
+BEGIN
+    IF :NEW.clase_riesgo IN ('IIb', 'III') OR :NEW.es_implantable = 'S' THEN
+        SELECT COUNT(*) INTO v_cnt FROM PRODUCTO_HOSPITALARIO WHERE id_producto = :NEW.id_producto;
+        IF v_cnt > 0 THEN
+            RAISE_APPLICATION_ERROR(-20002, 'RI2: Un producto hospitalario no puede pasar a clase IIb, III o implantable.');
+        END IF;
+    END IF;
+
+    IF :NEW.clase_riesgo = 'III' AND :NEW.es_implantable = 'S' THEN
+        SELECT COUNT(*) INTO v_cnt
+          FROM LOTE_UNIDAD
+         WHERE id_producto = :NEW.id_producto
+           AND UDI_completo IS NULL;
+        IF v_cnt > 0 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'RI4: El producto tiene lotes sin UDI_completo; no puede pasar a clase III implantable.');
+        END IF;
+
+        SELECT COUNT(*) INTO v_cnt
+          FROM PRODUCTO_A_MEDIDA
+         WHERE id_producto = :NEW.id_producto
+           AND cod_certificado IS NULL;
+        IF v_cnt > 0 THEN
+            RAISE_APPLICATION_ERROR(-20006, 'RI6: El producto a medida no tiene certificado; no puede pasar a clase III implantable.');
+        END IF;
+    END IF;
+END;
+/
+
+-- RI3 (lado de DISTRIBUIDOR_VENDEDOR): un agente con inscripciones en COMERCIALIZAR
+-- no puede registrarse ni pasar a ser punto de venta exclusivo al publico.
+CREATE OR REPLACE TRIGGER trg_ri3_dist_punto_venta
+BEFORE INSERT OR UPDATE OF es_punto_venta_exclusivo ON DISTRIBUIDOR_VENDEDOR
+FOR EACH ROW
+WHEN (NEW.es_punto_venta_exclusivo = 'S')
+DECLARE
+    v_cnt NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_cnt FROM COMERCIALIZAR WHERE id_agente = :NEW.id_entidad;
+    IF v_cnt > 0 THEN
+        RAISE_APPLICATION_ERROR(-20003, 'RI3: Un agente inscrito en COMERCIALIZAR no puede ser punto de venta exclusivo al publico.');
     END IF;
 END;
 /

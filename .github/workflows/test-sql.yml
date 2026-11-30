@@ -11,7 +11,7 @@ jobs:
   oracle:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Arrancar Oracle Free
         run: |
@@ -24,7 +24,7 @@ jobs:
       - name: Ejecutar DDL, inserciones, transacciones y consultas
         run: docker exec ora sqlplus -s -L test/test@//localhost/FREEPDB1 @/scripts/tests/run_scripts.sql
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 

@@ -1,8 +1,11 @@
 \documentclass[10pt]{article}
+\PassOptionsToPackage{dvipsnames}{xcolor}
 
 % Idioma y codificación
 \usepackage[utf8]{inputenc}
-\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla]{babel}
 \usepackage[]{minted}
 
 % Márgenes
@@ -88,8 +91,14 @@
 \titleformat{\subsection}{\normalfont\large\bfseries}{\hspace{1em}\thesubsection}{1em}{}
 \titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\hspace{2em}\thesubsubsection}{1em}{}
 
-% Marcador temporal para apartados pendientes
-\newcommand{\todo}[1]{\par\noindent\textcolor{BrickRed}{\textbf{[TODO: #1]}}\par}
+% Permitir cortes de línea tras los guiones bajos en identificadores
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+
+\setlength{\emergencystretch}{2em}
+
+% Flecha de dependencia funcional
+\newcommand{\DF}{\ensuremath{\rightarrow}}
 
 % Datos de la portada
 \title{\textbf{Hito 2}}

@@ -1,49 +1,192 @@
-\section{Planteamiento y Resolución de las Consultas (\texttt{ConsultasGrupo11.sql})}
+\section{Consultas del Enunciado}
 \label{sec:consultas}
 
-En esta sección se detalla el planteamiento relacional y la solución en Oracle SQL de cada una de las cinco consultas propuestas en el enunciado de la práctica, recogidas en el fichero \texttt{ConsultasGrupo11.sql}.
+En esta sección se plantea y resuelve en Oracle SQL cada una de las cinco consultas del enunciado, recogidas en el fichero \texttt{ConsultasGrupo11.sql}. Para cada consulta se explica primero cómo se ha \textbf{interpretado} el enunciado sobre nuestro esquema. Después se describe el \textbf{planteamiento}: qué tablas intervienen, cómo se enlazan y qué operación relacional resuelve la pregunta, con su expresión en álgebra relacional. Por último se incluye el código SQL y el \textbf{resultado} obtenido sobre la instancia de prueba (tras ejecutar también las transacciones de \texttt{DMLGrupo11.sql}).
 
+Para las consultas 3, 4 y 5 hay que saber \emph{dónde} se vende un producto. En nuestro esquema (Hito 1), un producto en serie está a la venta en una Comunidad Autónoma cuando un distribuidor tiene una inscripción \textbf{activa} en \texttt{COMERCIALIZAR} para ese producto y dispone de algún establecimiento o almacén (\texttt{ESTABLECIMIENTO\_ALMACEN}) en esa Comunidad (S6, Art. 24). Este camino se reutiliza en las tres consultas:
+
+\begin{multline*}
+\textit{VENTA\_CCAA} = \pi_{\texttt{id\_agente},\,\texttt{id\_producto},\,\texttt{cod\_ccaa}}\Big(\sigma_{\texttt{estado}=\text{`ACTIVO'}}(\texttt{COMERCIALIZAR}) \\
+\bowtie_{\texttt{id\_agente}=\texttt{id\_distribuidor}} \texttt{ESTABLECIMIENTO\_ALMACEN}\Big)
+\end{multline*}
+
+%-------------------------------------------------------------------------------
 \subsection{Consulta 1}
 \textbf{Enunciado:} \textit{Hospitales que producen medicamentos para su uso interno, indicando datos identificativos del hospital, y persona de contacto.}
 
-\todo{Planteamiento: explicar qué tablas participan (\texttt{HOSPITAL}, \texttt{ENTIDAD}, \texttt{PERSONA}, \texttt{PRODUCTO\_HOSPITALARIO}), cómo se enlazan mediante \texttt{JOIN} y qué condiciones aseguran que el hospital fabrique productos de uso exclusivo.}
+\textbf{Interpretación.} Los ``medicamentos para uso interno'' son los productos sanitarios fabricados por un hospital para su uso exclusivo (Art. 9), es decir, las tuplas de \texttt{PRODUCTO\_HOSPITALARIO}. Los datos identificativos del hospital están en \texttt{ENTIDAD} (NIF, nombre, domicilio, contacto y CCAA de sede). Como persona de contacto se toma la persona responsable designada por el hospital ante la AEMPS (\texttt{dni\_responsable}), cuyos datos están en \texttt{PERSONA}.
+
+\textbf{Planteamiento.} Se parte de \texttt{HOSPITAL} y se reúne con \texttt{ENTIDAD} (por \texttt{id\_entidad}) para obtener sus datos identificativos y con \texttt{PERSONA} (por \texttt{dni\_responsable}) para obtener los del responsable. La condición ``produce productos'' se expresa con un \texttt{EXISTS} sobre \texttt{PRODUCTO\_HOSPITALARIO} (una semirreunión). Se prefiere a un \texttt{JOIN} porque un hospital que fabrica varios productos aparecería repetido y habría que añadir \texttt{DISTINCT}. Los hospitales registrados que no fabrican ningún producto (como HOSP02) quedan excluidos.
+
+\begin{multline*}
+\pi_{\text{datos hospital},\,\text{datos responsable}}\Big(\big(\texttt{HOSPITAL} \bowtie \texttt{ENTIDAD}\big) \bowtie_{\texttt{dni\_responsable}=\texttt{DNI\_NIE}} \texttt{PERSONA} \\
+\ltimes_{\texttt{id\_entidad}=\texttt{id\_hospital}} \texttt{PRODUCTO\_HOSPITALARIO}\Big)
+\end{multline*}
 
 \begin{lstlisting}[style=oraclesql]
--- TODO: Consulta 1
+SELECT e.id_entidad,
+       e.nombre          AS nombre_hospital,
+       e.domicilio,
+       e.datos_contacto  AS contacto_hospital,
+       e.cod_ccaa_sede,
+       p.DNI_NIE         AS dni_responsable,
+       p.nombre_completo AS persona_contacto,
+       p.datos_contacto  AS contacto_responsable
+  FROM HOSPITAL h
+  JOIN ENTIDAD e ON h.id_entidad = e.id_entidad
+  JOIN PERSONA p ON h.dni_responsable = p.DNI_NIE
+ WHERE EXISTS (SELECT 1
+                 FROM PRODUCTO_HOSPITALARIO ph
+                WHERE ph.id_hospital = h.id_entidad);
 \end{lstlisting}
 
+\textbf{Resultado:} una fila, HOSP01 (Hospital Clínico Universitario Valladolid), con persona de contacto Dra. Elena Ruiz Sanz.
+
+%-------------------------------------------------------------------------------
 \subsection{Consulta 2}
 \textbf{Enunciado:} \textit{Productos sanitarios comercializados por el distribuidor con NIF `ABDCDE'.}
 
-\todo{Planteamiento: explicar el recorrido desde \texttt{DISTRIBUIDOR\_VENDEDOR} (filtrado por \texttt{id\_entidad = 'ABDCDE'}) hasta \texttt{COMERCIALIZAR}, \texttt{PRODUCTO\_SERIE} y \texttt{PRODUCTO\_SANITARIO}.}
+\textbf{Interpretación.} Según S1, el NIF de una entidad es su identificador \texttt{id\_entidad}. Los productos ``comercializados'' por un agente son los que tiene inscritos en el Registro de Comercialización (\texttt{COMERCIALIZAR}). Se muestran todas sus inscripciones junto con su \texttt{estado}, de modo que el usuario pueda distinguir las activas de las cesadas.
+
+\textbf{Planteamiento.} Se parte de \texttt{DISTRIBUIDOR\_VENDEDOR} filtrado por \texttt{id\_entidad = 'ABDCDE'}, lo que además garantiza que el NIF corresponde a un distribuidor y no a otro tipo de agente. Se reúne con \texttt{COMERCIALIZAR} (por \texttt{id\_agente}), con \texttt{PRODUCTO\_SERIE} para obtener el UDI-DI y con \texttt{PRODUCTO\_SANITARIO} para los datos descriptivos del producto (nombre, modelo, tipo y clase).
+
+\begin{multline*}
+\pi_{\text{datos producto},\,\texttt{UDI\_DI},\,\texttt{nombre\_comercial\_esp},\,\texttt{estado}}\Big(\sigma_{\texttt{id\_entidad}=\text{`ABDCDE'}}(\texttt{DISTRIBUIDOR\_VENDEDOR}) \\
+\bowtie \texttt{COMERCIALIZAR} \bowtie \texttt{PRODUCTO\_SERIE} \bowtie \texttt{PRODUCTO\_SANITARIO}\Big)
+\end{multline*}
 
 \begin{lstlisting}[style=oraclesql]
--- TODO: Consulta 2
+SELECT psn.id_producto, psn.nombre_comercial, psn.modelo, psn.tipo_producto,
+       psn.clase_riesgo, psr.UDI_DI, c.nombre_comercial_esp, c.estado
+  FROM DISTRIBUIDOR_VENDEDOR dv
+  JOIN COMERCIALIZAR c       ON dv.id_entidad = c.id_agente
+  JOIN PRODUCTO_SERIE psr    ON c.id_producto = psr.id_producto
+  JOIN PRODUCTO_SANITARIO psn ON psr.id_producto = psn.id_producto
+ WHERE dv.id_entidad = 'ABDCDE';
 \end{lstlisting}
 
+\textbf{Resultado:} P02 (Jeringa Estéril 5ml, UDI-P02) y P05 (Apósito Hidrocoloide 10x10, UDI-P05), ambos en estado \texttt{ACTIVO}.
+
+%-------------------------------------------------------------------------------
 \subsection{Consulta 3}
 \textbf{Enunciado:} \textit{Productos sanitarios distribuidos en todo el territorio nacional.}
 
-\todo{Planteamiento: justificar el planteamiento de división relacional (doble \texttt{NOT EXISTS} o \texttt{GROUP BY / HAVING COUNT(DISTINCT ...)}) sobre el conjunto de todas las comunidades autónomas de \texttt{COMUNIDAD\_AUTONOMA}, especificando cómo se relaciona cada producto con las CCAA.}
+\textbf{Interpretación.} Un producto se distribuye en todo el territorio nacional si está a la venta (según \textit{VENTA\_CCAA}) en \textbf{todas} las Comunidades Autónomas. Se considera que la tabla \texttt{COMUNIDAD\_AUTONOMA} contiene todas las Comunidades y Ciudades Autónomas; en la instancia de prueba, por brevedad, solo hay tres. No es necesario que un único distribuidor cubra todo el territorio: basta con que en cada Comunidad haya algún distribuidor que venda el producto. Solo pueden cumplirlo los productos en serie, que son los únicos que se inscriben en \texttt{COMERCIALIZAR}.
+
+\textbf{Planteamiento.} Es una consulta de \textbf{división relacional} (``para todas las CCAA''):
+
+\[
+\pi_{\texttt{id\_producto},\,\texttt{cod\_ccaa}}(\textit{VENTA\_CCAA}) \ \div\ \pi_{\texttt{cod\_ccaa}}(\texttt{COMUNIDAD\_AUTONOMA})
+\]
+
+En SQL se resuelve con \textbf{doble \texttt{NOT EXISTS}}, que expresa la cuantificación universal como doble negación: se seleccionan los productos para los que \emph{no existe} ninguna Comunidad Autónoma en la que \emph{no exista} un establecimiento de un distribuidor que comercialice activamente el producto. Se prefiere a la alternativa con \texttt{GROUP BY \ldots{} HAVING COUNT(DISTINCT cod\_ccaa) = (SELECT COUNT(*) FROM COMUNIDAD\_AUTONOMA)} porque no depende de contar correctamente los duplicados y sigue el esquema de división visto en los laboratorios. La reunión con \texttt{PRODUCTO\_SERIE} limita el resultado a productos en serie y aporta su UDI-DI.
 
 \begin{lstlisting}[style=oraclesql]
--- TODO: Consulta 3
+SELECT psn.id_producto, psn.nombre_comercial, psn.modelo, psr.UDI_DI
+  FROM PRODUCTO_SANITARIO psn
+  JOIN PRODUCTO_SERIE psr ON psn.id_producto = psr.id_producto
+ WHERE NOT EXISTS (
+         SELECT 1
+           FROM COMUNIDAD_AUTONOMA ca
+          WHERE NOT EXISTS (
+                  SELECT 1
+                    FROM COMERCIALIZAR c
+                    JOIN ESTABLECIMIENTO_ALMACEN ea
+                      ON c.id_agente = ea.id_distribuidor
+                   WHERE c.id_producto = psr.id_producto
+                     AND c.estado = 'ACTIVO'
+                     AND ea.cod_ccaa = ca.cod_ccaa));
 \end{lstlisting}
 
+\textbf{Resultado:} P02 y P05, que comercializa ABDCDE, con almacenes en CYL, MAD y CAT. P03 no aparece porque solo lo comercializa DIST02, con almacén únicamente en MAD.
+
+%-------------------------------------------------------------------------------
 \subsection{Consulta 4}
 \textbf{Enunciado:} \textit{Distribuidores que no tienen ningún producto a la venta en la Comunidad Autónoma de CyL.}
 
-\todo{Planteamiento: explicar el uso de \texttt{NOT EXISTS} (o diferencia) sobre \texttt{DISTRIBUIDOR\_VENDEDOR} y las condiciones para determinar si un distribuidor comercializa o dispone de productos a la venta en Castilla y León.}
+\textbf{Interpretación.} Se consideran distribuidores todas las tuplas de \texttt{DISTRIBUIDOR\_VENDEDOR}. Un distribuidor tiene un producto a la venta en CyL si existe una tupla de \textit{VENTA\_CCAA} con ese distribuidor y \texttt{cod\_ccaa = 'CYL'}. Se buscan los que no tienen ninguna.
+
+\textbf{Planteamiento.} Es una \textbf{diferencia} de conjuntos:
+
+\begin{multline*}
+\pi_{\texttt{id\_entidad}}(\texttt{DISTRIBUIDOR\_VENDEDOR}) \\
+-\ \rho_{\texttt{id\_entidad}\leftarrow\texttt{id\_agente}}\Big(\pi_{\texttt{id\_agente}}\big(\sigma_{\texttt{cod\_ccaa}=\text{`CYL'}}(\textit{VENTA\_CCAA})\big)\Big)
+\end{multline*}
+
+reunida después con \texttt{ENTIDAD} para mostrar el nombre y el domicilio. En SQL se expresa con un \texttt{NOT EXISTS} correlacionado sobre el camino \texttt{COMERCIALIZAR} $\to$ \texttt{ESTABLECIMIENTO\_ALMACEN} $\to$ \texttt{COMUNIDAD\_AUTONOMA}. Para identificar Castilla y León se compara tanto el código (\texttt{'CYL'}) como el nombre (\texttt{LIKE '\%CASTILLA\%LE\%'}, sin distinguir mayúsculas), de modo que la consulta funcione también sobre otra instancia que use una codificación distinta. Se usa \texttt{NOT EXISTS} y no \texttt{NOT IN} porque es inmune a valores nulos en la subconsulta.
 
 \begin{lstlisting}[style=oraclesql]
--- TODO: Consulta 4
+SELECT dv.id_entidad, e.nombre AS nombre_distribuidor, e.domicilio
+  FROM DISTRIBUIDOR_VENDEDOR dv
+  JOIN ENTIDAD e ON dv.id_entidad = e.id_entidad
+ WHERE NOT EXISTS (
+         SELECT 1
+           FROM COMERCIALIZAR c
+           JOIN ESTABLECIMIENTO_ALMACEN ea ON c.id_agente = ea.id_distribuidor
+           JOIN COMUNIDAD_AUTONOMA ca      ON ea.cod_ccaa = ca.cod_ccaa
+          WHERE c.id_agente = dv.id_entidad
+            AND c.estado = 'ACTIVO'
+            AND (UPPER(ca.cod_ccaa) = 'CYL'
+                 OR UPPER(ca.nombre_ccaa) LIKE '%CASTILLA%LE%'));
 \end{lstlisting}
 
+\textbf{Resultado:} DIST02, que solo tiene almacén en Madrid, y FARM01. FARM01 es una oficina de farmacia ubicada en CyL, pero como punto de venta exclusiva al público está exenta del Registro de Comercialización (Art. 18.4, RI3). La base de datos, por tanto, no registra que tenga productos ``a la venta'' en el sentido del registro. Si se quisiera restringir la consulta a distribuidores que no son puntos de venta exclusiva, bastaría con añadir \texttt{AND dv.es\_punto\_venta\_exclusivo = 'N'}. ABDCDE no aparece porque comercializa P02 y P05 y tiene un almacén en Valladolid.
+
+%-------------------------------------------------------------------------------
 \subsection{Consulta 5}
 \textbf{Enunciado:} \textit{Distribuidores que operan en CyL, indicando qué productos distribuyen y dónde se comercializan.}
 
-\todo{Planteamiento: explicar la selección de distribuidores que operan en Castilla y León, su unión con los productos comercializados y las comunidades/establecimientos donde se distribuyen.}
+\textbf{Interpretación.} Un distribuidor opera en CyL si tiene al menos un establecimiento o almacén en esa Comunidad. Para cada uno se listan los productos que tiene inscritos y activos en \texttt{COMERCIALIZAR} y, como ``dónde se comercializan'', todas las Comunidades Autónomas en las que dispone de establecimientos (no solo CyL).
+
+\textbf{Planteamiento.} Se reúnen \texttt{DISTRIBUIDOR\_VENDEDOR} con \texttt{ENTIDAD} (nombre), con \texttt{COMERCIALIZAR} y \texttt{PRODUCTO\_SANITARIO} (productos activos) y con \texttt{ESTABLECIMIENTO\_ALMACEN} y \texttt{COMUNIDAD\_AUTONOMA} (dónde). Esto da, para cada distribuidor, todas las combinaciones producto--Comunidad, es decir, \textit{VENTA\_CCAA}. La condición ``opera en CyL'' es independiente de la Comunidad que se muestra en cada fila, así que se expresa con un \texttt{EXISTS} sobre otra copia de \texttt{ESTABLECIMIENTO\_ALMACEN} (alias \texttt{ea\_cyl}):
+
+\[
+\textit{OPERA\_CYL} = \pi_{\texttt{id\_distribuidor}}\big(\sigma_{\texttt{cod\_ccaa}=\text{`CYL'}}(\texttt{ESTABLECIMIENTO\_ALMACEN})\big)
+\]
+\begin{multline*}
+\pi_{\text{distribuidor},\,\text{producto},\,\text{CCAA}}\Big(\big(\textit{VENTA\_CCAA} \ltimes_{\texttt{id\_agente}=\texttt{id\_distribuidor}} \textit{OPERA\_CYL}\big) \\
+\bowtie \texttt{ENTIDAD} \bowtie \texttt{PRODUCTO\_SANITARIO} \bowtie \texttt{COMUNIDAD\_AUTONOMA}\Big)
+\end{multline*}
+
+Se usa \texttt{DISTINCT} porque un distribuidor con varios almacenes en la misma Comunidad generaría filas repetidas, y se ordena por distribuidor, producto y Comunidad para facilitar la lectura.
 
 \begin{lstlisting}[style=oraclesql]
--- TODO: Consulta 5
+SELECT DISTINCT
+       dv.id_entidad        AS id_distribuidor,
+       e.nombre             AS nombre_distribuidor,
+       psn.id_producto,
+       psn.nombre_comercial AS producto,
+       ca.cod_ccaa,
+       ca.nombre_ccaa       AS donde_se_comercializa
+  FROM DISTRIBUIDOR_VENDEDOR dv
+  JOIN ENTIDAD e                  ON dv.id_entidad = e.id_entidad
+  JOIN COMERCIALIZAR c            ON dv.id_entidad = c.id_agente
+  JOIN PRODUCTO_SANITARIO psn     ON c.id_producto = psn.id_producto
+  JOIN ESTABLECIMIENTO_ALMACEN ea ON dv.id_entidad = ea.id_distribuidor
+  JOIN COMUNIDAD_AUTONOMA ca      ON ea.cod_ccaa = ca.cod_ccaa
+ WHERE c.estado = 'ACTIVO'
+   AND EXISTS (
+         SELECT 1
+           FROM ESTABLECIMIENTO_ALMACEN ea_cyl
+           JOIN COMUNIDAD_AUTONOMA ca_cyl ON ea_cyl.cod_ccaa = ca_cyl.cod_ccaa
+          WHERE ea_cyl.id_distribuidor = dv.id_entidad
+            AND (UPPER(ca_cyl.cod_ccaa) = 'CYL'
+                 OR UPPER(ca_cyl.nombre_ccaa) LIKE '%CASTILLA%LE%'))
+ ORDER BY dv.id_entidad, psn.id_producto, ca.cod_ccaa;
 \end{lstlisting}
+
+\textbf{Resultado:} seis filas, correspondientes al distribuidor ABDCDE con sus productos P02 y P05, cada uno comercializado en CAT, CYL y MAD. DIST02 no aparece porque no opera en CyL. FARM01 sí opera en CyL, pero no aparece porque, al estar exenta del Registro de Comercialización, no tiene productos inscritos que listar (la reunión interna con \texttt{COMERCIALIZAR} la descarta).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lXlXl@{}}
+\toprule
+\textbf{Distribuidor} & \textbf{Nombre} & \textbf{Producto} & \textbf{Descripción} & \textbf{CCAA} \\
+\midrule
+ABDCDE & Distribuciones Médicas ABDCDE S.L. & P02 & Jeringa Estéril 5ml & CAT, CYL, MAD \\
+ABDCDE & Distribuciones Médicas ABDCDE S.L. & P05 & Apósito Hidrocoloide 10x10 & CAT, CYL, MAD \\
+\bottomrule
+\end{tabularx}
+\caption{Resultado de la consulta 5 (las tres CCAA de cada producto aparecen en filas separadas en la salida SQL).}
+\end{table}
