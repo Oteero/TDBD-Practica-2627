@@ -1,0 +1,34 @@
+name: Test SQL Hito 2 (Oracle)
+
+on:
+  push:
+    paths: ['hito2/**', 'tests/**', '.github/workflows/test-sql.yml']
+  pull_request:
+    paths: ['hito2/**', 'tests/**', '.github/workflows/test-sql.yml']
+  workflow_dispatch:
+
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arrancar Oracle Free
+        run: |
+          docker run -d --name ora -p 1521:1521 \
+            -e ORACLE_PASSWORD=sys -e APP_USER=test -e APP_USER_PASSWORD=test \
+            -v "$GITHUB_WORKSPACE:/scripts" gvenzl/oracle-free:23-slim-faststart
+          for i in $(seq 1 60); do docker exec ora healthcheck.sh && break; sleep 5; done
+          docker exec ora healthcheck.sh
+
+      - name: Ejecutar DDL, inserciones, transacciones y consultas
+        run: docker exec ora sqlplus -s -L test/test@//localhost/FREEPDB1 @/scripts/tests/run_scripts.sql
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Tests automaticos (resultados de consultas y RI1-RI7)
+        run: |
+          pip install -q oracledb
+          python tests/test_hito2.py
