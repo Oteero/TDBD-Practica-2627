@@ -25,7 +25,7 @@ n = cur.fetchone()[0]
 check("20 tablas creadas", n == 20, n)
 cur.execute("SELECT COUNT(*) FROM user_triggers")
 n = cur.fetchone()[0]
-check("8 triggers creados", n == 8, n)
+check("7 triggers creados (RI1 x3, RI2, RI3, RI4, RI6)", n == 7, n)
 
 # ---------------------------------------------------- Resultados de consultas
 texto = Path("hito2/ConsultasGrupo11.sql").read_text(encoding="utf-8")
