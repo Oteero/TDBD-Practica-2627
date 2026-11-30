@@ -83,7 +83,11 @@ negativas = [
       "INSERT INTO PRODUCTO_A_MEDIDA VALUES ('PX7','M7','X','FABM01',NULL)"],
      "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III', es_implantable = 'S' WHERE id_producto = 'PX7'"),
     ("RI3 distribuidor con inscripciones pasa a punto de venta", "ORA-20003", [],
-     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'ABDCDE'"),
+     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'ABDCDE'"),    # Coherencia estado / fecha de cese en COMERCIALIZAR
+    ("Comercializacion CESADA sin fecha de cese", "ORA-02290", [],
+     "UPDATE COMERCIALIZAR SET estado = 'CESADO' WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'"),
+    ("Comercializacion ACTIVA con fecha de cese", "ORA-02290", [],
+     "UPDATE COMERCIALIZAR SET fecha_cese_com = DATE '2026-12-01' WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'"),
 ]
 for nombre, codigo, previas, sql in negativas:
     try:
@@ -103,7 +107,9 @@ positivas = [
     ("Producto a medida con certificado sigue siendo III implantable",
      "UPDATE PRODUCTO_SANITARIO SET modelo = 'ICP-M2', clase_riesgo = 'III' WHERE id_producto = 'P04'"),
     ("Farmacia sin inscripciones sigue como punto de venta",
-     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'FARM01'"),
+     "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'FARM01'"),    ("Cese de una comercializacion con su fecha",
+     "UPDATE COMERCIALIZAR SET estado = 'CESADO', fecha_cese_com = DATE '2026-12-01' "
+     "WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'"),
 ]
 for nombre, sql in positivas:
     try:

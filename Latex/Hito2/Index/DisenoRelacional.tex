@@ -247,7 +247,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
         \item \texttt{id\_producto} $\DF$ \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso}: no se cumple. Cada agente comunica el nombre comercial y la documentación con los que \emph{él} comercializa el producto en España (un distribuidor puede reetiquetar o traducir), de modo que el mismo producto puede figurar con distintos nombres y etiquetados según el agente.
         \item \texttt{id\_agente} $\DF$ cualquier atributo no clave: no se cumple; un agente comercializa varios productos con fechas y estados distintos.
     \end{itemize}
-    \item \textbf{DF analizadas y descartadas (3FN):} \texttt{fecha\_cese\_com} $\DF$ \texttt{estado} no es una DF: cuando la fecha de cese es nula, el estado puede ser \texttt{ACTIVO} o \texttt{BAJA}. Tampoco \texttt{estado} determina ninguna fecha.
+    \item \textbf{DF analizadas y descartadas (3FN):} \texttt{fecha\_cese\_com} $\DF$ \texttt{estado} no es una DF: cuando la fecha de cese es nula, el estado puede ser \texttt{ACTIVO} o \texttt{BAJA}, y cuando no lo es, \texttt{CESADO} o \texttt{BAJA}. Tampoco \texttt{estado} determina ninguna fecha. La relación que sí existe entre ambos atributos (una comercialización activa no tiene fecha de cese y una cesada sí) es una restricción de integridad, no una DF, y se implementa con el \texttt{CHECK} \texttt{ck\_com\_estado\_cese}.
     \item \textbf{Forma normal:} \textbf{FNBC}. El único determinante es la clave compuesta.
 \end{itemize}
 
@@ -344,6 +344,8 @@ El análisis de dependencias no ha requerido cambios estructurales: se mantienen
 Dominios de \texttt{clase\_riesgo}, indicadores S/N y \texttt{estado} de \texttt{COMERCIALIZAR} & En el Hito 1 los dominios no estaban acotados; valores fuera de rango impedirían comprobar RI2, RI3, RI4, RI6 y RI7. & Restricciones \texttt{CHECK} de dominio (Sección~\ref{sec:creacion_manipulacion}). \\
 \addlinespace
 Fechas de inicio y cese & Una fecha de cese anterior a la de inicio no tiene sentido. & \texttt{CHECK} de coherencia temporal en \texttt{HOSPITAL}, \texttt{RESPONSABLE\_A\_MEDIDA} y \texttt{COMERCIALIZAR}. \\
+\addlinespace
+\texttt{COMERCIALIZAR.estado} y \texttt{fecha\_cese\_com} & El estado y la fecha de cese podían contradecirse (comercialización activa con fecha de cese, o cesada sin ella). & \texttt{CHECK} \texttt{ck\_com\_estado\_cese}. \\
 \addlinespace
 RI1--RI7 & En el Hito 1 se enunciaron a nivel lógico, sin mecanismo de implementación. & \texttt{CHECK} de tabla (RI5, RI7) y disparadores (RI1, RI2, RI3, RI4, RI6), comprobando cada restricción entre tablas desde las dos tablas implicadas. \\
 \addlinespace

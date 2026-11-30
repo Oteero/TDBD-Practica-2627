@@ -82,6 +82,7 @@ Restrictiva (\texttt{NO ACTION}, por defecto) & Resto de claves ajenas: \texttt{
 \texttt{ck\_hosp\_fechas} & \texttt{fecha\_cese\_fab IS NULL OR fecha\_cese\_fab} $\geq$ \texttt{fecha\_inicio\_fab} \\
 \texttt{ck\_resp\_med\_fechas} & \texttt{fecha\_cese\_reg21 IS NULL OR fecha\_cese\_reg21} $\geq$ \texttt{fecha\_alta\_reg21} \\
 \texttt{ck\_com\_fechas} & \texttt{fecha\_ult\_actualizacion} $\geq$ \texttt{fecha\_inicio\_com} y la fecha de cese, si existe, no es anterior a la de inicio \\
+\texttt{ck\_com\_estado\_cese} & Coherencia entre estado y fecha de cese: una comercialización \texttt{ACTIVO} no tiene fecha de cese y una \texttt{CESADO} debe tenerla; \texttt{BAJA} admite ambos casos \\
 \bottomrule
 \end{tabularx}
 \caption{Restricciones \texttt{CHECK} de dominio y coherencia temporal.}
@@ -176,7 +177,7 @@ De las seis transacciones definidas en el Hito 1 se han implementado \textbf{T2}
 
 \textbf{Planteamiento:} se realizan las dos operaciones que contempla T2. (1) Inscripción: el distribuidor DIST02 comunica que empieza a comercializar el producto en serie P05, con su nombre comercial, etiquetado e instrucciones en español; el estado inicial es \texttt{ACTIVO} y la fecha de última actualización coincide con la de inicio. (2) Actualización anual: ABDCDE renueva su comunicación sobre P02, lo que se refleja actualizando \texttt{fecha\_ult\_actualizacion}.
 
-\textbf{Restricciones que intervienen:} la clave ajena hacia \texttt{PRODUCTO\_SERIE} impide inscribir productos a medida u hospitalarios; el disparador de RI3 impide que lo haga una farmacia; \texttt{ck\_com\_fechas} impide que la actualización sea anterior al inicio; y la clave primaria impide duplicar la inscripción del mismo par (agente, producto).
+\textbf{Restricciones que intervienen:} la clave ajena hacia \texttt{PRODUCTO\_SERIE} impide inscribir productos a medida u hospitalarios; el disparador de RI3 impide que lo haga una farmacia; \texttt{ck\_com\_fechas} impide que la actualización sea anterior al inicio; \texttt{ck\_com\_estado\_cese} obliga a que la nueva inscripción \texttt{ACTIVO} no tenga fecha de cese; y la clave primaria impide duplicar la inscripción del mismo par (agente, producto).
 
 \begin{lstlisting}[style=oraclesql]
 INSERT INTO COMERCIALIZAR (
@@ -264,7 +265,7 @@ Para comprobar que los scripts funcionan sobre una base de datos Oracle real, el
     \item Comprueba la estructura: 20 tablas, 9 disparadores y ningún objeto en estado \texttt{INVALID}.
     \item Ejecuta las cinco consultas y compara su resultado con el esperado sobre la instancia de prueba (Sección~\ref{sec:consultas}).
     \item Ejecuta \textbf{pruebas negativas}: sentencias que violan cada restricción y que deben ser rechazadas con el error esperado. Cada una se deshace con \texttt{ROLLBACK} para no alterar la instancia.
-    \item Ejecuta \textbf{pruebas positivas}: modificaciones válidas que los disparadores no deben bloquear (cambiar la clase de P02 a IIb, modificar P04 manteniéndolo como clase III implantable con certificado y mantener a FARM01 como punto de venta exclusiva).
+    \item Ejecuta \textbf{pruebas positivas}: modificaciones válidas que los disparadores no deben bloquear (cambiar la clase de P02 a IIb, modificar P04 manteniéndolo como clase III implantable con certificado y mantener a FARM01 como punto de venta exclusiva y dar por cesada una comercialización indicando su fecha de cese).
 \end{enumerate}
 
 \begin{table}[H]
@@ -288,6 +289,8 @@ RI2 (desde producto) & Cambiar P01 (hospitalario) a clase III & \texttt{ORA-2000
 RI3 (desde distribuidor) & Marcar a ABDCDE, con inscripciones, como punto de venta exclusiva & \texttt{ORA-20003} \\
 RI4 (desde producto) & Cambiar P02, con lotes sin UDI completo, a clase III implantable & \texttt{ORA-20004} \\
 RI6 (desde producto) & Cambiar un producto a medida sin certificado a clase III implantable & \texttt{ORA-20006} \\
+\midrule
+Estado/cese & Marcar como \texttt{CESADO} una comercialización sin fecha de cese, y poner fecha de cese a una \texttt{ACTIVO} & \texttt{ORA-02290} \\
 \bottomrule
 \end{tabularx}
 \caption{Pruebas negativas de las restricciones de integridad.}

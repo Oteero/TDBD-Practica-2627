@@ -242,6 +242,12 @@ CREATE TABLE COMERCIALIZAR (
     CONSTRAINT ck_com_fechas CHECK (
         fecha_ult_actualizacion >= fecha_inicio_com
         AND (fecha_cese_com IS NULL OR fecha_cese_com >= fecha_inicio_com)
+    ),
+    -- Coherencia estado/fecha de cese: una comercializacion ACTIVA no tiene fecha
+    -- de cese y una CESADA debe tenerla (BAJA admite ambos casos).
+    CONSTRAINT ck_com_estado_cese CHECK (
+        (estado <> 'ACTIVO' OR fecha_cese_com IS NULL)
+        AND (estado <> 'CESADO' OR fecha_cese_com IS NOT NULL)
     )
 );
 
