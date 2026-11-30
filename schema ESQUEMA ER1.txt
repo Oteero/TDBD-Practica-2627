@@ -1,0 +1,163 @@
+schema ESQUEMA E/R/1
+
+AGENTE ECONÓMICO
+	is-a ENTIDAD
+	sub-type DISTRIBUIDOR_VENDEDOR, RESPONSABLE_A_MEDIDA
+	tipo_agente: char (1)
+	decl_reprocesamiento_UE: char (1)
+	role: [0-N] in proveer_suministro
+	role: [0-N] in comercializar
+ENTIDAD
+	sub-type AGENTE_ECONÓMICO, HOSPITAL
+	id_entidad: char (1)
+	nombre: char (1)
+	domicilio: char (1)
+	datos_contacto: char (1)
+	id: id entidad
+	role: [1-1] in tener_sede_en
+HOSPITAL
+	is-a ENTIDAD
+	fecha inicio fab: char (1)
+	fecha cese fab: char (1)
+	declaracion art5 5e: char (1)
+	doc_tecnica art5 5: char (1)
+	role: [1-N] in fabricar_uso_exclusivo
+	role: [1-1] in designar_responsable
+	LOTE UNIDAD
+	num serie lote: char (1)
+	UDI_completo: char (1)
+	role: [0-N] in lote_suministrado
+	role: [1-1] in pertenecer lote
+DISTRIBUIDOR VENDEDOR
+	is-a AGENTE ECONOMICO
+	fecha com inicio_sede: char (1)
+	es_punto_venta_exclusivo: char (1)
+	role: [0-N] in disponer_instalacion
+	role: [0-1] in supervisar_distribucion
+COMUNIDAD_AUTONOMA
+	cod ccaa: char (1)
+	nombre_ccaa: char (1)
+	id: cod ccaa
+	role: [0-N] in ubicado_en
+	role: [0-N] in tener sede_en
+ESTABLECIMIENTO ALMACEN
+	cod establecimiento: char (1)
+	direccion: char (1)
+	tipo_instalacion: compound (0)
+	tipos_productos: char (1)
+	fecha_comunicacion_ccaa: char (1)
+	id: cod_establecimiento
+	role: [1-1] in ubicado en
+	role: [1-1] in disponer_instalacion
+ORGANISMO NOTIFICADO
+	num_id_CE: char (1)
+	nombre organismo: char (1)
+	id: num id CE
+	role: [1-N] in emitir_certificado
+CERTIFICADO_CONFORMIDAD
+	cod_certificado: char (1)
+	fecha_emision: char (1)
+	estado: char (1)
+	id: cod certificado
+	role: [0-1] in emitir_certificado
+	role: [1-N] in certificar conformidad
+PROFESIONAL RECEPTOR
+	is-a PERSONA
+	tipo_profesional: char (1)
+	TECNICO RESPONSABLE
+	is-a PERSONA
+	cualificacion_titulacion: char (1)
+	role: [1-N] in supervisar_distribucion
+RESPONSABLE HOSPITAL
+	is-a PERSONA
+	role: [1-N] in designar_responsable
+RESPONSABLE A MEDIDA
+	is-a AGENTE ECONÓMICO
+	rol art21: char (1)
+	fecha_alta_reg21: char (1)
+	fecha_cese_reg21: char (1)
+	role: [1-N] in poner_en_mercado
+PERSONA
+	sub-type PROFESIONAL_RECEPTOR, TECNICO_RESPONSABLE, RESPONSABLE HOSPITAL
+	DNI_NIE: char (1)
+	nombre_completo: char (1)
+	datos_contacto: char (1)
+	id: DNI NIE
+PRODUCTO A MEDIDA
+	is-a PRODUCTO SANITARIO
+	código: char (1)
+	descripción: char (1)
+	role: [0-1] in certificar_conformidad
+	role: [1-1] in poner_en mercado
+PRODUCTO HOSPITALARIO
+	is-a PRODUCTO SANITARIO
+	role: [1-1] in fabricar_uso_exclusivo
+PRODUCTO SANITARIO
+	sub-type (P) PRODUCTO_HOSPITALARIO, PRODUCTO_A_MEDIDA, PRODUCTO_SERIE
+	id producto: char (1)
+	nombre_comercial: char (1)
+	modelo: char (1)
+	tipo producto: char (1)
+	clase_riesgo: char (1)
+	es_implantable: char (1)
+	sujeto prescripcion: char (1)
+	id: id producto
+PRODUCTO_SERIE
+	is-a PRODUCTO SANITARIO
+	UDI-DI: char (1)
+	id': UDI-DI
+	role: [1-N] in comercializar
+	role: [0-N] in pertenecer_lote
+SUMINISTRO
+	id suministro: char (1)
+	fecha_entrega: char (1)
+	id: id_suministro
+	role: [1-1] in lote_suministrado
+	role: [1-1] in proveer_suministro
+
+pertenecer_lote (
+	[1-1] : LOTE_UNIDAD
+	[0-N] : PRODUCTO_SERIE )
+designar_responsable (
+	[1-1] : HOSPITAL
+	[1-N] : RESPONSABLE_HOSPITAL)
+fabricar_uso_exclusivo (
+	[1-N] : HOSPITAL
+	[1-1] : PRODUCTO_HOSPITALARIO)
+comercializar (
+	[0-N] : AGENTE_ECONÓMICO
+	[1-N] : PRODUCTO_SERIE
+	nombre_comercial_esp: char (1)
+	etiquetado: char (1)
+	instrucciones_uso: char (1)
+	fecha_inicio_com: char (1)
+	fecha_ult_actualizacion: char (1)
+	fecha_cese_com: char (1)
+	estado: char (1))
+poner_en_mercado (
+	[1-N] : RESPONSABLE_A MEDIDA
+	[1-1] : PRODUCTO A_MEDIDA)
+certificar_conformidad (
+	[0-1] : PRODUCTO A MEDIDA
+	[1-N] : CERTIFICADO_CONFORMIDAD )
+emitir_certificado (
+	[0-1] : CERTIFICADO_CONFORMIDAD
+	[1-N] : ORGANISMO_NOTIFICADO)
+tener sede en (
+	[1-1] : ENTIDAD
+	[0-N] : COMUNIDAD_AUTONOMA)
+supervisar_distribucion (
+	[0-1] : DISTRIBUIDOR_VENDEDOR
+	[1-N] : TECNICO_RESPONSABLE )
+disponer_instalacion (
+	[0-N] : DISTRIBUIDOR_VENDEDOR
+	[1-1] : ESTABLECIMIENTO_ALMACEN)
+proveer_suministro (
+	[1-1] : SUMINISTRO
+	[0-N] : AGENTE_ECONOMICO )
+lote suministrado (
+	[1-1] : SUMINISTRO
+	[0-N] : LOTE_UNIDAD )
+ubicado_en (
+	[1-1]: ESTABLECIMIENTO_ALMACEN
+	[0-N] : COMUNIDAD AUTONOMA )
