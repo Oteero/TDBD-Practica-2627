@@ -133,6 +133,12 @@ flowchart TB
 
 </details>
 
+### 🧪 Resultados de la Última Ejecución CI
+
+<!-- TESTS:START -->
+*Los resultados detallados se actualizarán automáticamente al completarse el workflow de GitHub Actions.*
+<!-- TESTS:END -->
+
 ---
 
 ## 📦 Entregables del Repositorio
@@ -167,6 +173,7 @@ Práctica/
 ├── tests/
 │   ├── alt_instance.sql          # Instancia alternativa de pruebas límite
 │   ├── drop_schema.py            # Verificación del bloque DROP TABLE
+│   ├── generate_report.py        # Reporte Markdown en Job Summary y README
 │   ├── run_alt.sql               # Recreación DDL + carga alternativa
 │   ├── run_scripts.sql           # Ejecución secuencial en sqlplus
 │   ├── test_alt_instance.py      # Validación de consultas en instancia alt.

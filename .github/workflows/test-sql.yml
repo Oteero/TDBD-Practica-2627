@@ -10,6 +10,8 @@ on:
 jobs:
   oracle:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -17,8 +19,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Preparar directorio de reportes
+        run: mkdir -p /tmp/tdbd_reports
+
       - name: Verificar coherencia SQL y memoria LaTeX
-        run: python tests/test_docs_sync.py
+        run: python tests/test_docs_sync.py --json /tmp/tdbd_reports/docs_sync.json
 
       - name: Arrancar Oracle Free
         run: |
@@ -34,13 +39,29 @@ jobs:
       - name: Tests automaticos (T2-T4, consultas, DELETE, RI1-RI7 y CHECKs)
         run: |
           pip install -q oracledb
-          python tests/test_hito2.py
+          python tests/test_hito2.py --json /tmp/tdbd_reports/hito2.json
 
       - name: Probar bloque DROP TABLE de DDLGrupo11.sql
-        run: python tests/drop_schema.py
+        run: python tests/drop_schema.py --json /tmp/tdbd_reports/drop_schema.json
 
       - name: Recrear DDL y cargar instancia alternativa
         run: docker exec ora sqlplus -s -L test/test@//localhost/FREEPDB1 @/scripts/tests/run_alt.sql
 
       - name: Verificar 5 consultas sobre instancia alternativa
-        run: python tests/test_alt_instance.py
+        run: python tests/test_alt_instance.py --json /tmp/tdbd_reports/alt_instance.json
+
+      - name: Publicar resumen en GitHub Actions
+        if: always()
+        run: python tests/generate_report.py /tmp/tdbd_reports --summary
+
+      - name: Actualizar reporte en README.md
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          python tests/generate_report.py /tmp/tdbd_reports --update-readme
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet README.md; then
+            git add README.md
+            git commit -m "docs: actualizar reporte de pruebas Oracle [skip ci]"
+            git push
+          fi

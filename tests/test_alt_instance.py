@@ -1,16 +1,38 @@
 """Verifica las 5 consultas sobre la instancia alternativa (tests/alt_instance.sql)."""
+import argparse
+import json
 import sys
 from pathlib import Path
 
 import oracledb
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--json", dest="json_path", help="Ruta para guardar el reporte JSON")
+args = parser.parse_args()
+
 conn = oracledb.connect(user="test", password="test", dsn="localhost:1521/FREEPDB1")
 cur = conn.cursor()
+checks = []
+tables = []
 fallos = []
+
+
+def fmt_val(v):
+    if v is None:
+        return "NULL"
+    if hasattr(v, "strftime"):
+        return v.strftime("%Y-%m-%d")
+    return str(v)
 
 
 def check(nombre, ok, detalle=""):
     print(("[OK]   " if ok else "[FALLO] ") + nombre + ("" if ok else f" -> {detalle}"))
+    checks.append({
+        "category": "Consultas (Instancia alternativa)",
+        "name": nombre,
+        "ok": bool(ok),
+        "detail": "" if ok else str(detalle),
+    })
     if not ok:
         fallos.append(nombre)
 
@@ -36,15 +58,30 @@ esperado = [
                      ("ABDCDE", "PS_SOLO_AB", "ES-MD")}),
 ]
 
-for q, (nombre, cols, num_filas, exp) in zip(consultas, esperado):
+for idx, (q, (nombre, cols, num_filas, exp)) in enumerate(zip(consultas, esperado), 1):
     try:
         cur.execute(q)
+        col_names = [d[0] for d in cur.description] if cur.description else []
         filas = cur.fetchall()
+        tables.append({
+            "title": f"Consulta {idx} (Instancia alternativa)",
+            "columns": col_names,
+            "rows": [[fmt_val(v) for v in r] for r in filas],
+        })
         obtenido = {tuple(r[c] for c in cols) for r in filas}
         ok = len(filas) == num_filas and obtenido == exp
         check(nombre, ok, f"filas={len(filas)} obtenido={sorted(obtenido)} esperado={sorted(exp)}")
     except oracledb.Error as e:
         check(nombre, False, e)
+
+if args.json_path:
+    out = Path(args.json_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "suite": "Instancia alternativa (Oracle 23 Free)",
+        "checks": checks,
+        "tables": tables,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 print(f"\n{len(fallos)} fallo(s)")
 sys.exit(1 if fallos else 0)

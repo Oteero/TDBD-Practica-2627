@@ -1,7 +1,13 @@
 """Comprueba coherencia entre hito2/DDLGrupo11.sql y Latex/Hito2/."""
+import argparse
+import json
 import re
 import sys
 from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--json", dest="json_path", help="Ruta para guardar el reporte JSON")
+args = parser.parse_args()
 
 ddl = Path("hito2/DDLGrupo11.sql").read_text(encoding="utf-8")
 latex_dir = Path("Latex/Hito2")
@@ -11,11 +17,18 @@ base_tex = (index_dir / "BaseDatosPartida.tex").read_text(encoding="utf-8")
 diseno_tex = (index_dir / "DisenoRelacional.tex").read_text(encoding="utf-8")
 creacion_tex = (index_dir / "CreacionManipulacionBD.tex").read_text(encoding="utf-8")
 
+checks = []
 fallos = []
 
 
 def check(nombre, ok, detalle=""):
     print(("[OK]   " if ok else "[FALLO] ") + nombre + ("" if ok else f" -> {detalle}"))
+    checks.append({
+        "category": "Coherencia SQL <-> LaTeX",
+        "name": nombre,
+        "ok": bool(ok),
+        "detail": "" if ok else str(detalle),
+    })
     if not ok:
         fallos.append(nombre)
 
@@ -49,6 +62,15 @@ for tex_file in sorted(latex_dir.rglob("*.tex")):
     if r"\todo{" in txt or "TODO:" in txt:
         pendientes.append(str(tex_file))
 check("Sin marcadores TODO pendientes en Latex/Hito2/", not pendientes, pendientes)
+
+if args.json_path:
+    out = Path(args.json_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "suite": "Coherencia SQL <-> LaTeX",
+        "checks": checks,
+        "tables": [],
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 print(f"\n{len(fallos)} fallo(s)")
 sys.exit(1 if fallos else 0)

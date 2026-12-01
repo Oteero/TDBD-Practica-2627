@@ -1,16 +1,49 @@
 """Tests automaticos del Hito 2 (se ejecutan en GitHub Actions tras cargar los scripts)."""
+import argparse
+import json
 import sys
 from pathlib import Path
 
 import oracledb
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--json", dest="json_path", help="Ruta para guardar el reporte JSON")
+args = parser.parse_args()
+
 conn = oracledb.connect(user="test", password="test", dsn="localhost:1521/FREEPDB1")
 cur = conn.cursor()
+checks = []
+tables = []
 fallos = []
 
 
-def check(nombre, ok, detalle=""):
+def fmt_val(v):
+    if v is None:
+        return "NULL"
+    if hasattr(v, "strftime"):
+        return v.strftime("%Y-%m-%d")
+    return str(v)
+
+
+def capture_table(title):
+    cols = [d[0] for d in cur.description] if cur.description else []
+    rows = cur.fetchall()
+    tables.append({
+        "title": title,
+        "columns": cols,
+        "rows": [[fmt_val(v) for v in r] for r in rows],
+    })
+    return rows
+
+
+def check(category, nombre, ok, detalle=""):
     print(("[OK]   " if ok else "[FALLO] ") + nombre + ("" if ok else f" -> {detalle}"))
+    checks.append({
+        "category": category,
+        "name": nombre,
+        "ok": bool(ok),
+        "detail": "" if ok else str(detalle),
+    })
     if not ok:
         fallos.append(nombre)
 
@@ -22,15 +55,16 @@ def load_sql_statements(path):
 
 
 # ---------------------------------------------------------------- Estructura
+CAT_EST = "Estructura y RI1"
 cur.execute("SELECT object_type || ' ' || object_name FROM user_objects WHERE status = 'INVALID'")
 invalidos = [r[0] for r in cur]
-check("Sin objetos invalidos (triggers compilados)", not invalidos, invalidos)
+check(CAT_EST, "Sin objetos invalidos (triggers compilados)", not invalidos, invalidos)
 cur.execute("SELECT COUNT(*) FROM user_tables")
 n = cur.fetchone()[0]
-check("20 tablas creadas", n == 20, n)
+check(CAT_EST, "20 tablas creadas", n == 20, n)
 cur.execute("SELECT COUNT(*) FROM user_triggers")
 n = cur.fetchone()[0]
-check("9 triggers creados (RI1 x3, RI2, RI3 x2, RI4, RI6, RI2/4/6 en PRODUCTO_SANITARIO)", n == 9, n)
+check(CAT_EST, "9 triggers creados (RI1 x3, RI2, RI3 x2, RI4, RI6, RI2/4/6 en PRODUCTO_SANITARIO)", n == 9, n)
 
 # ---------------------------------- Bloque 5: Totalidad y particion RI1
 cur.execute("""
@@ -43,16 +77,17 @@ cur.execute("""
      ) <> 1
 """)
 huerfanos = [r[0] for r in cur.fetchall()]
-check("RI1 totalidad y particion exclusiva en instancia cargada", not huerfanos, huerfanos)
+check(CAT_EST, "RI1 totalidad y particion exclusiva en instancia cargada", not huerfanos, huerfanos)
 
 # ------------------------------- Bloque 2: Verificacion de transacciones T2-T4
+CAT_TRX = "Transacciones T2-T4"
 cur.execute("""
     SELECT estado, TO_CHAR(fecha_inicio_com, 'YYYY-MM-DD')
       FROM COMERCIALIZAR
      WHERE id_agente = 'DIST02' AND id_producto = 'P05'
 """)
 row_t2_ins = cur.fetchone()
-check("T2 INSERT ('DIST02','P05') activo desde 2026-06-01",
+check(CAT_TRX, "T2 INSERT ('DIST02','P05') activo desde 2026-06-01",
       row_t2_ins == ("ACTIVO", "2026-06-01"), row_t2_ins)
 
 cur.execute("""
@@ -61,7 +96,7 @@ cur.execute("""
      WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'
 """)
 row_t2_upd = cur.fetchone()
-check("T2 UPDATE renovacion anual ('ABDCDE','P02') a 2026-11-30",
+check(CAT_TRX, "T2 UPDATE renovacion anual ('ABDCDE','P02') a 2026-11-30",
       row_t2_upd == ("2026-11-30",), row_t2_upd)
 
 cur.execute("""
@@ -70,21 +105,23 @@ cur.execute("""
      WHERE id_suministro = 'SUM-003'
 """)
 row_t3 = cur.fetchone()
-check("T3 INSERT lote LOT-002 y suministro SUM-003 a FARM01",
+check(CAT_TRX, "T3 INSERT lote LOT-002 y suministro SUM-003 a FARM01",
       row_t3 == ("P02", "LOT-002", "ABDCDE", "FARM01", None), row_t3)
 
 dml_stmts = load_sql_statements("hito2/DMLGrupo11.sql")
 t4_selects = [s for s in dml_stmts if s.upper().startswith("SELECT")]
-check("T4 SELECT presente en DMLGrupo11.sql", len(t4_selects) == 1, len(t4_selects))
+check(CAT_TRX, "T4 SELECT presente en DMLGrupo11.sql", len(t4_selects) == 1, len(t4_selects))
 if len(t4_selects) == 1:
     cur.execute(t4_selects[0])
-    t4_rows = [(r[0], r[7]) for r in cur.fetchall()]
-    check("T4 cadena cronologica de trazabilidad",
+    rows = capture_table("Transaccion T4 (Trazabilidad UDI-P03 / SER-999)")
+    t4_rows = [(r[0], r[7]) for r in rows]
+    check(CAT_TRX, "T4 cadena cronologica de trazabilidad",
           t4_rows == [("SUM-001", "ENTIDAD"), ("SUM-002", "PROFESIONAL")], t4_rows)
 
 # ---------------------------------------------------- Resultados de consultas
+CAT_CON = "Consultas (Instancia principal)"
 consultas = load_sql_statements("hito2/ConsultasGrupo11.sql")
-check("5 consultas en ConsultasGrupo11.sql", len(consultas) == 5, len(consultas))
+check(CAT_CON, "5 consultas en ConsultasGrupo11.sql", len(consultas) == 5, len(consultas))
 
 esperado = [
     ((0,), {("HOSP01",)}),
@@ -96,12 +133,14 @@ esperado = [
 for i, (q, (cols, exp)) in enumerate(zip(consultas, esperado), 1):
     try:
         cur.execute(q)
-        obtenido = {tuple(r[c] for c in cols) for r in cur.fetchall()}
-        check(f"Consulta {i}", obtenido == exp, f"obtenido={sorted(obtenido)} esperado={sorted(exp)}")
+        rows = capture_table(f"Consulta {i} (Instancia principal)")
+        obtenido = {tuple(r[c] for c in cols) for r in rows}
+        check(CAT_CON, f"Consulta {i}", obtenido == exp, f"obtenido={sorted(obtenido)} esperado={sorted(exp)}")
     except oracledb.Error as e:
-        check(f"Consulta {i}", False, e)
+        check(CAT_CON, f"Consulta {i}", False, e)
 
 # ------------------------------------------- Pruebas negativas (deben fallar)
+CAT_NEG = "Pruebas negativas (RI1-RI7, CHECK, UNIQUE)"
 negativas = [
     ("RI1 producto serie en PRODUCTO_HOSPITALARIO", "ORA-20001",
      [], "INSERT INTO PRODUCTO_HOSPITALARIO VALUES ('P02','HOSP01')"),
@@ -156,7 +195,6 @@ negativas = [
      "UPDATE PRODUCTO_SERIE SET UDI_DI = 'UDI-P02' WHERE id_producto = 'P03'"),
     ("nombre_ccaa unico (uq_ccaa_nombre)", "ORA-00001", [],
      "INSERT INTO COMUNIDAD_AUTONOMA VALUES ('CYL2', 'Castilla y Leon')"),
-    # Restricciones comprobadas desde la otra tabla implicada
     ("RI2 producto hospitalario pasa a clase III", "ORA-20002", [],
      "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III' WHERE id_producto = 'P01'"),
     ("RI2 producto hospitalario pasa a implantable", "ORA-20002", [],
@@ -169,7 +207,6 @@ negativas = [
      "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'III', es_implantable = 'S' WHERE id_producto = 'PX7'"),
     ("RI3 distribuidor con inscripciones pasa a punto de venta", "ORA-20003", [],
      "UPDATE DISTRIBUIDOR_VENDEDOR SET es_punto_venta_exclusivo = 'S' WHERE id_entidad = 'ABDCDE'"),
-    # Coherencia temporal y estado/cese
     ("ck_hosp_fechas cese anterior a inicio", "ORA-02290", [],
      "UPDATE HOSPITAL SET fecha_cese_fab = DATE '2023-01-01' WHERE id_entidad = 'HOSP01'"),
     ("ck_resp_med_fechas cese anterior a alta", "ORA-02290", [],
@@ -182,40 +219,53 @@ negativas = [
      "UPDATE COMERCIALIZAR SET estado = 'CESADO' WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'"),
     ("Comercializacion ACTIVA con fecha de cese", "ORA-02290", [],
      "UPDATE COMERCIALIZAR SET fecha_cese_com = DATE '2026-12-01' WHERE id_agente = 'ABDCDE' AND id_producto = 'P02'"),
-    # Bloque 3: Borrado restrictivo (ON DELETE NO ACTION -> ORA-02292)
-    ("FK restrictiva DELETE PRODUCTO_SERIE con lotes", "ORA-02292", [],
-     "DELETE FROM PRODUCTO_SERIE WHERE id_producto = 'P02'"),
-    ("FK restrictiva DELETE LOTE_UNIDAD con suministros", "ORA-02292", [],
-     "DELETE FROM LOTE_UNIDAD WHERE id_producto = 'P03' AND num_serie_lote = 'SER-999'"),
-    ("FK restrictiva DELETE COMUNIDAD_AUTONOMA en uso", "ORA-02292", [],
-     "DELETE FROM COMUNIDAD_AUTONOMA WHERE cod_ccaa = 'CYL'"),
-    ("FK restrictiva DELETE CERTIFICADO_CONFORMIDAD en uso", "ORA-02292", [],
-     "DELETE FROM CERTIFICADO_CONFORMIDAD WHERE cod_certificado = 'CERT-2026-001'"),
-    ("FK restrictiva DELETE RESPONSABLE_HOSPITAL en uso", "ORA-02292", [],
-     "DELETE FROM RESPONSABLE_HOSPITAL WHERE DNI_NIE = '11111111A'"),
-    ("FK restrictiva DELETE PRODUCTO_SANITARIO con historial", "ORA-02292", [],
-     "DELETE FROM PRODUCTO_SANITARIO WHERE id_producto = 'P03'"),
 ]
 for nombre, codigo, previas, sql in negativas:
     try:
         for p in previas:
             cur.execute(p)
         cur.execute(sql)
-        check(nombre, False, "la sentencia invalida fue ACEPTADA")
+        check(CAT_NEG, nombre, False, "la sentencia invalida fue ACEPTADA")
     except oracledb.Error as e:
-        check(nombre, codigo in str(e), str(e).splitlines()[0])
+        check(CAT_NEG, nombre, codigo in str(e), str(e).splitlines()[0])
+    finally:
+        conn.rollback()
+
+# ---------------------------------- Bloque 3a: Borrado restrictivo (NO ACTION)
+CAT_DEL_R = "Borrado restrictivo (NO ACTION)"
+restrictivas = [
+    ("FK restrictiva DELETE PRODUCTO_SERIE con lotes", "ORA-02292",
+     "DELETE FROM PRODUCTO_SERIE WHERE id_producto = 'P02'"),
+    ("FK restrictiva DELETE LOTE_UNIDAD con suministros", "ORA-02292",
+     "DELETE FROM LOTE_UNIDAD WHERE id_producto = 'P03' AND num_serie_lote = 'SER-999'"),
+    ("FK restrictiva DELETE COMUNIDAD_AUTONOMA en uso", "ORA-02292",
+     "DELETE FROM COMUNIDAD_AUTONOMA WHERE cod_ccaa = 'CYL'"),
+    ("FK restrictiva DELETE CERTIFICADO_CONFORMIDAD en uso", "ORA-02292",
+     "DELETE FROM CERTIFICADO_CONFORMIDAD WHERE cod_certificado = 'CERT-2026-001'"),
+    ("FK restrictiva DELETE RESPONSABLE_HOSPITAL en uso", "ORA-02292",
+     "DELETE FROM RESPONSABLE_HOSPITAL WHERE DNI_NIE = '11111111A'"),
+    ("FK restrictiva DELETE PRODUCTO_SANITARIO con historial", "ORA-02292",
+     "DELETE FROM PRODUCTO_SANITARIO WHERE id_producto = 'P03'"),
+]
+for nombre, codigo, sql in restrictivas:
+    try:
+        cur.execute(sql)
+        check(CAT_DEL_R, nombre, False, "el DELETE invalido fue ACEPTADO")
+    except oracledb.Error as e:
+        check(CAT_DEL_R, nombre, codigo in str(e), str(e).splitlines()[0])
     finally:
         conn.rollback()
 
 # -------------------------------------- Bloque 3b: Pruebas ON DELETE CASCADE
+CAT_DEL_C = "Borrado en cascada (ON DELETE CASCADE)"
 try:
     cur.execute("INSERT INTO PRODUCTO_SANITARIO VALUES ('P_TMP','Tmp','M','T','I','N','N')")
     cur.execute("INSERT INTO PRODUCTO_HOSPITALARIO VALUES ('P_TMP','HOSP01')")
     cur.execute("DELETE FROM PRODUCTO_SANITARIO WHERE id_producto = 'P_TMP'")
     cur.execute("SELECT COUNT(*) FROM PRODUCTO_HOSPITALARIO WHERE id_producto = 'P_TMP'")
-    check("ON DELETE CASCADE PRODUCTO_SANITARIO -> PRODUCTO_HOSPITALARIO", cur.fetchone()[0] == 0)
+    check(CAT_DEL_C, "ON DELETE CASCADE PRODUCTO_SANITARIO -> PRODUCTO_HOSPITALARIO", cur.fetchone()[0] == 0)
 except oracledb.Error as e:
-    check("ON DELETE CASCADE PRODUCTO_SANITARIO -> PRODUCTO_HOSPITALARIO", False, str(e).splitlines()[0])
+    check(CAT_DEL_C, "ON DELETE CASCADE PRODUCTO_SANITARIO -> PRODUCTO_HOSPITALARIO", False, str(e).splitlines()[0])
 finally:
     conn.rollback()
 
@@ -231,9 +281,9 @@ try:
                (SELECT COUNT(*) FROM ESTABLECIMIENTO_ALMACEN WHERE id_distribuidor = 'D_TMP')
           FROM DUAL
     """)
-    check("ON DELETE CASCADE ENTIDAD -> AGENTE -> DISTRIBUIDOR -> ESTABLECIMIENTO", cur.fetchone()[0] == 0)
+    check(CAT_DEL_C, "ON DELETE CASCADE ENTIDAD -> AGENTE -> DISTRIBUIDOR -> ESTABLECIMIENTO", cur.fetchone()[0] == 0)
 except oracledb.Error as e:
-    check("ON DELETE CASCADE ENTIDAD -> AGENTE -> DISTRIBUIDOR -> ESTABLECIMIENTO", False, str(e).splitlines()[0])
+    check(CAT_DEL_C, "ON DELETE CASCADE ENTIDAD -> AGENTE -> DISTRIBUIDOR -> ESTABLECIMIENTO", False, str(e).splitlines()[0])
 finally:
     conn.rollback()
 
@@ -242,13 +292,14 @@ try:
     cur.execute("INSERT INTO PROFESIONAL_RECEPTOR VALUES ('99999999Z','Enfermeria')")
     cur.execute("DELETE FROM PERSONA WHERE DNI_NIE = '99999999Z'")
     cur.execute("SELECT COUNT(*) FROM PROFESIONAL_RECEPTOR WHERE DNI_NIE = '99999999Z'")
-    check("ON DELETE CASCADE PERSONA -> PROFESIONAL_RECEPTOR", cur.fetchone()[0] == 0)
+    check(CAT_DEL_C, "ON DELETE CASCADE PERSONA -> PROFESIONAL_RECEPTOR", cur.fetchone()[0] == 0)
 except oracledb.Error as e:
-    check("ON DELETE CASCADE PERSONA -> PROFESIONAL_RECEPTOR", False, str(e).splitlines()[0])
+    check(CAT_DEL_C, "ON DELETE CASCADE PERSONA -> PROFESIONAL_RECEPTOR", False, str(e).splitlines()[0])
 finally:
     conn.rollback()
 
 # ------------------------------- Pruebas positivas (deben aceptarse)
+CAT_POS = "Pruebas positivas"
 positivas = [
     ("Cambio de clase valido (P02 a IIb, no hospitalario)",
      "UPDATE PRODUCTO_SANITARIO SET clase_riesgo = 'IIb' WHERE id_producto = 'P02'"),
@@ -269,11 +320,20 @@ positivas = [
 for nombre, sql in positivas:
     try:
         cur.execute(sql)
-        check(nombre, cur.rowcount == 1, f"filas={cur.rowcount}")
+        check(CAT_POS, nombre, cur.rowcount == 1, f"filas={cur.rowcount}")
     except oracledb.Error as e:
-        check(nombre, False, str(e).splitlines()[0])
+        check(CAT_POS, nombre, False, str(e).splitlines()[0])
     finally:
         conn.rollback()
+
+if args.json_path:
+    out = Path(args.json_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "suite": "Suite principal (Oracle 23 Free)",
+        "checks": checks,
+        "tables": tables,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 print(f"\n{len(fallos)} fallo(s)")
 sys.exit(1 if fallos else 0)
