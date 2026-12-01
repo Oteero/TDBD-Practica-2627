@@ -1,66 +1,73 @@
-\documentclass[10pt]{article}
-\PassOptionsToPackage{dvipsnames}{xcolor}
+\documentclass[10pt,a4paper]{article}
 
-% Idioma y codificación
+% Idioma, tipografía y codificación
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{microtype}
 \usepackage[spanish,es-tabla]{babel}
-\usepackage[]{minted}
 
 % Márgenes
 \usepackage{geometry}
-\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.4cm, right=2.4cm}
 
-% Gráficos
+% Gráficos, tablas y diseño
 \usepackage{graphicx}
-\usepackage{graphics}
-\usepackage{wrapfig}
 \usepackage{float}
-
 \usepackage{parskip}
 \usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{needspace}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
 
-\usepackage{url}
-\usepackage{pdfpages}
+% Paleta institucional UVa
+\definecolor{uvaMaroon}{RGB}{140,29,64}
+\definecolor{uvaSlate}{RGB}{31,41,55}
+\definecolor{uvaMuted}{RGB}{100,116,139}
+\definecolor{uvaTint}{RGB}{250,243,245}
+\definecolor{codeBg}{RGB}{246,248,250}
 
 % Matemáticas
 \usepackage{amsmath}
 \usepackage{amssymb}
 
-% Listings para código
+% Listings para código Oracle SQL
 \usepackage{listings}
-\usepackage[dvipsnames]{xcolor}
 \usepackage{caption}
-\usepackage{capt-of}
-\lstdefinestyle{terminal}{
-	backgroundcolor=\color{gray!10},
-	basicstyle=\ttfamily\small,
-	keywordstyle=\color{blue},
-	commentstyle=\color{gray},
-	frame=single,
-	columns=fullflexible,
-	morecomment=[l]{//}
-}
+\captionsetup{font=small, labelfont={bf,color=uvaMaroon}, skip=6pt}
 
 \lstdefinestyle{oraclesql}{
 	language=SQL,
-	backgroundcolor=\color{gray!10},
-	basicstyle=\ttfamily\small,
-	keywordstyle=\color{blue!70!black}\bfseries,
-	stringstyle=\color{ForestGreen},
-	commentstyle=\color{gray}\itshape,
-	frame=single,
-	rulecolor=\color{gray!40},
-	columns=fullflexible,
+	backgroundcolor=\color{codeBg},
+	basicstyle=\ttfamily\footnotesize,
+	keywordstyle=\color{uvaMaroon!90!black}\bfseries,
+	stringstyle=\color{ForestGreen!85!black},
+	commentstyle=\color{uvaMuted}\itshape,
+	frame=l,
+	framerule=2pt,
+	rulecolor=\color{uvaMaroon!70},
+	numbers=left,
+	numberstyle=\tiny\color{uvaMuted},
+	numbersep=8pt,
+	xleftmargin=1.8em,
 	breaklines=true,
+	breakindent=1.5em,
+	columns=fullflexible,
 	showstringspaces=false,
+	aboveskip=0.8em,
+	belowskip=0.8em,
 	tabsize=4,
-	morekeywords={VARCHAR2, NUMBER, CHAR, DATE, TIMESTAMP, CLOB, CASCADE, CONSTRAINTS, TRIGGER, EACH, ROW, RAISE_APPLICATION_ERROR, SYSDATE}
+	morekeywords={
+		VARCHAR2, NUMBER, CHAR, DATE, TIMESTAMP, CLOB, CASCADE, CONSTRAINTS,
+		TRIGGER, REPLACE, BEFORE, AFTER, FOR, EACH, ROW, WHEN, DECLARE, BEGIN,
+		END, INTO, EXISTS, DISTINCT, COALESCE, UPPER, LOWER, LIKE, ASC, DESC,
+		TO_DATE, COMMIT, CASE, THEN, ELSE, COUNT, CHECK, CONSTRAINT, PRIMARY,
+		FOREIGN, REFERENCES, UNIQUE, RAISE_APPLICATION_ERROR, SYSDATE
+	}
 }
-
-\usepackage{booktabs}
-\usepackage{tabularx}
 
 \lstset{
 	inputencoding=utf8,
@@ -69,57 +76,85 @@
 	         {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
 }
 
+% Cajas destacadas y cabeceras de relación
+\newtcolorbox{destacado}[1]{
+	enhanced,
+	breakable,
+	colback=uvaTint,
+	colframe=uvaMaroon,
+	boxrule=0pt,
+	leftrule=2.5pt,
+	arc=2pt,
+	left=8pt,
+	right=8pt,
+	top=6pt,
+	bottom=6pt,
+	title={\textbf{#1}},
+	coltitle=uvaMaroon,
+	colbacktitle=uvaTint,
+	attach title to upper={\par\vspace{3pt}}
+}
+
+\newcommand{\relheader}[2]{%
+	\needspace{6\baselineskip}%
+	\vspace{0.55em}%
+	\noindent\colorbox{uvaTint}{%
+		\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+			\textbf{\color{uvaMaroon}#1.\ \texttt{#2}}%
+			\hfill{\scriptsize\bfseries\color{uvaMaroon}FNBC}%
+		}%
+	}\par\vspace{0.25em}%
+}
+
 % Hipervínculos
-\usepackage[hidelinks]{hyperref}
+\usepackage{hyperref}
 \hypersetup{
 	colorlinks=true,
-	linkcolor=blue!50!black,
-	filecolor=magenta,
-	urlcolor=blue!60!cyan,
+	linkcolor=uvaMaroon,
+	citecolor=uvaMaroon,
+	filecolor=uvaMaroon,
+	urlcolor=uvaMaroon!80!black
 }
 
 % Encabezados y pies de página
 \usepackage{fancyhdr}
 \pagestyle{fancy}
-\fancyhf[]{}
-\fancyhead[L]{Tecnología y Diseño de Bases de Datos}
-\fancyhead[R]{\thepage}
-\usepackage{subcaption}
+\fancyhf{}
+\fancyhead[L]{\small\color{uvaMuted}Tecnología y Diseño de Bases de Datos}
+\fancyhead[R]{\small\color{uvaMuted}Hito 2 --- Grupo 11}
+\fancyfoot[C]{\small\color{uvaMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{uvaMaroon!45}\leaders\hrule height \headrulewidth\hfill}}
 
 % Formato de títulos
 \usepackage{titlesec}
-\titleformat{\subsection}{\normalfont\large\bfseries}{\hspace{1em}\thesubsection}{1em}{}
-\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\hspace{2em}\thesubsubsection}{1em}{}
+\titleformat{\section}{\normalfont\Large\bfseries\color{uvaMaroon}}{\thesection}{0.8em}{}[\vspace{2pt}{\color{uvaMaroon!45}\titlerule}]
+\titleformat{\subsection}{\normalfont\large\bfseries\color{uvaSlate}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{uvaSlate}}{\thesubsubsection}{0.6em}{}
 
-% Permitir cortes de línea tras los guiones bajos en identificadores
+% Permitir cortes de línea tras los guiones bajos solo si es necesario
 \let\oldunderscore\_
-\renewcommand{\_}{\oldunderscore\allowbreak}
+\renewcommand{\_}{\oldunderscore\penalty100}
 
 \setlength{\emergencystretch}{2em}
 
 % Flecha de dependencia funcional
 \newcommand{\DF}{\ensuremath{\rightarrow}}
 
+% Listas
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
 % Datos de la portada
 \title{\textbf{Hito 2}}
 \author{
-\textbf{\small Hugo Adán de la Fuente}\\
-\vspace{2mm}
-\textbf{\small Juan Merino Garrido}\\
-\vspace{2mm}
-\textbf{\small Sergio Otero García}\\
-\vspace{2mm}
-\textbf{\small Marina Ponce Pajares}\\
-\vspace{4mm}
+\textbf{\small Hugo Adán de la Fuente}\\[0.22cm]
+\textbf{\small Juan Merino Garrido}\\[0.22cm]
+\textbf{\small Sergio Otero García}\\[0.22cm]
+\textbf{\small Marina Ponce Pajares}\\[0.22cm]
 \textbf{\small Jaime Val Crespo}
-\vspace{3mm}
 }
 \date{Curso 26-27}
-
-% Add because main language is not English
-\usepackage{enumitem}
-\setlist[itemize]{label=-}
-% --------------------------------
 
 \makeatletter
 \let\thetitle\@title
@@ -128,30 +163,38 @@
 \makeatother
 
 \begin{document}
-        \begin{titlepage}
-		\centering
-        \includegraphics[scale=0.3]{Recursos/logo-cuatricromia.pdf}\\[0.5cm]
-		\rule{\linewidth}{0.2mm}\\[0.4cm]
-		{\huge\bfseries \thetitle}\\
-		\rule{\linewidth}{0.2mm}\\[1.5cm]
-		{\Large\bfseries Tecnología y Diseño de Bases de Datos}\\[0.3cm]
-		{\Large\bfseries Grupo 11}\\[1cm]
-		{\Large \theauthor}\\[1.5cm]
-		{\Large \thedate}
-	\end{titlepage}
 
-        \pagenumbering{gobble}
-    
-	\renewcommand{\contentsname}{Índice}
-	\tableofcontents \newpage
+\begin{titlepage}
+	\centering
+	\vspace*{0.5cm}
+	\includegraphics[scale=0.3]{Recursos/logo-cuatricromia.pdf}\\[0.8cm]
+	{\color{uvaMaroon}\rule{\linewidth}{1.2pt}}\\[0.5cm]
+	{\Huge\bfseries\color{uvaSlate} \thetitle}\\[0.25cm]
+	{\Large\color{uvaMaroon} Base de Datos Relacional}\\[0.3cm]
+	{\color{uvaMaroon}\rule{\linewidth}{0.6pt}}\\[1.6cm]
+	{\Large\bfseries\color{uvaSlate} Tecnología y Diseño de Bases de Datos}\\[0.3cm]
+	{\large\bfseries\color{uvaMaroon} Grupo 11}\\[1.2cm]
+	{\Large \theauthor}\\[1.6cm]
+	{\large\color{uvaMuted} \thedate}
+\end{titlepage}
 
-        \pagenumbering{arabic} % reinicia la numeración en números arábigos
-        \setcounter{page}{1}   % empieza desde la página 1
+\pagestyle{empty}
+\pagenumbering{gobble}
+\renewcommand{\contentsname}{Índice}
+\tableofcontents
+\newpage
 
-\include{Hito2/Index/Introduccion}
-\include{Hito2/Index/BaseDatosPartida}
-\include{Hito2/Index/DisenoRelacional}
-\include{Hito2/Index/CreacionManipulacionBD}
-\include{Hito2/Index/Consultas}
+\pagestyle{fancy}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{Hito2/Index/Introduccion}
+\input{Hito2/Index/BaseDatosPartida}
+\clearpage
+\input{Hito2/Index/DisenoRelacional}
+\clearpage
+\input{Hito2/Index/CreacionManipulacionBD}
+\clearpage
+\input{Hito2/Index/Consultas}
 
 \end{document}

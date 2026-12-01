@@ -21,14 +21,16 @@ Se ha seguido el proceso de diseño relacional visto en el Tema 8 de la asignatu
     \item \textbf{Descomposición (si procede).} Si alguna relación no alcanzase la FNBC se aplicaría el algoritmo de descomposición en FNBC (que garantiza la propiedad de \emph{join} sin pérdida) o, si este no conservase las dependencias, el algoritmo de síntesis en 3FN a partir del equivalente minimal.
 \end{enumerate}
 
-\textbf{Criterio sobre atributos descriptivos de texto libre.} Varios esquemas contienen atributos de texto libre (\texttt{domicilio}, \texttt{direccion}, \texttt{datos\_contacto}, \texttt{tipos\_productos}, \texttt{etiquetado}, \ldots). Se consideran \textbf{atómicos} porque ninguna transacción (T1--T6) ni consulta del enunciado accede a una parte de su valor: se almacenan y recuperan siempre como una unidad, tal y como se comunican a la administración. Este criterio se justifica caso a caso en las relaciones afectadas.
+\begin{destacado}{Criterio sobre atributos descriptivos de texto libre}
+Varios esquemas contienen atributos de texto libre (\texttt{domicilio}, \texttt{direccion}, \texttt{datos\_contacto}, \texttt{tipos\_productos}, \texttt{etiquetado}, \ldots). Se consideran \textbf{atómicos} porque ninguna transacción (T1--T6) ni consulta del enunciado accede a una parte de su valor: se almacenan y recuperan siempre como una unidad, tal y como se comunican a la administración. Este criterio se justifica caso a caso en las relaciones afectadas.
+\end{destacado}
 
 \subsection{Dependencias funcionales y análisis de normalización por relación}
 
 En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las claves primarias aparecen \underline{subrayadas} y los atributos que admiten nulos se marcan con un asterisco (\texttt{*}). Los valores nulos no afectan al análisis: una DF se evalúa sobre las tuplas en las que el atributo toma valor.
 
 %-------------------------------------------------------------------------------
-\subsubsection*{1. \texttt{COMUNIDAD\_AUTONOMA}}
+\relheader{1}{COMUNIDAD\_AUTONOMA}
 \noindent\textbf{Esquema:} \texttt{COMUNIDAD\_AUTONOMA}(\underline{\texttt{cod\_ccaa}}, \texttt{nombre\_ccaa})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{cod\_ccaa} \DF \texttt{nombre\_ccaa};\ \ \texttt{nombre\_ccaa} \DF \texttt{cod\_ccaa}\ $\}$
@@ -39,7 +41,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{2. \texttt{ENTIDAD}}
+\relheader{2}{ENTIDAD}
 \noindent\textbf{Esquema:} \texttt{ENTIDAD}(\underline{\texttt{id\_entidad}}, \texttt{nombre}, \texttt{domicilio}, \texttt{datos\_contacto}, \texttt{cod\_ccaa\_sede})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{nombre, domicilio, datos\_contacto, cod\_ccaa\_sede}\ $\}$
@@ -55,7 +57,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{3. \texttt{PERSONA}}
+\relheader{3}{PERSONA}
 \noindent\textbf{Esquema:} \texttt{PERSONA}(\underline{\texttt{DNI\_NIE}}, \texttt{nombre\_completo}, \texttt{datos\_contacto})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{nombre\_completo, datos\_contacto}\ $\}$
@@ -66,7 +68,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{4. \texttt{RESPONSABLE\_HOSPITAL}}
+\relheader{4}{RESPONSABLE\_HOSPITAL}
 \noindent\textbf{Esquema:} \texttt{RESPONSABLE\_HOSPITAL}(\underline{\texttt{DNI\_NIE}})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \emptyset$ (solo se cumplen DF triviales).
@@ -76,7 +78,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{5. \texttt{TECNICO\_RESPONSABLE}}
+\relheader{5}{TECNICO\_RESPONSABLE}
 \noindent\textbf{Esquema:} \texttt{TECNICO\_RESPONSABLE}(\underline{\texttt{DNI\_NIE}}, \texttt{cualificacion\_titulacion})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{cualificacion\_titulacion}\ $\}$
@@ -87,7 +89,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{6. \texttt{PROFESIONAL\_RECEPTOR}}
+\relheader{6}{PROFESIONAL\_RECEPTOR}
 \noindent\textbf{Esquema:} \texttt{PROFESIONAL\_RECEPTOR}(\underline{\texttt{DNI\_NIE}}, \texttt{tipo\_profesional})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{DNI\_NIE} \DF \texttt{tipo\_profesional}\ $\}$
@@ -98,14 +100,14 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{7. \texttt{HOSPITAL}}
+\relheader{7}{HOSPITAL}
 \noindent\textbf{Esquema:} \texttt{HOSPITAL}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_inicio\_fab}, \texttt{fecha\_cese\_fab}*, \texttt{declaracion\_art5\_5e}, \texttt{doc\_tecnica\_art5\_5}, \texttt{dni\_responsable})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{fecha\_inicio\_fab, fecha\_cese\_fab, declaracion\_art5\_5e, doc\_tecnica\_art5\_5, dni\_responsable}\ $\}$
     \item \textbf{Semántica:} según el Art. 9, cada hospital que fabrica productos para su uso exclusivo comunica a la AEMPS una única fecha de inicio (y, en su caso, de cese) de la actividad, aporta una declaración conforme al art. 5.5.e del Reglamento (UE) 2017/745, la documentación técnica del art. 5.5 y designa una única persona responsable.
     \item \textbf{DF analizadas y descartadas:}
     \begin{itemize}
-        \item \texttt{dni\_responsable} $\DF$ \texttt{id\_entidad}: no se cumple; la norma no impide que una misma persona sea responsable de la fabricación en varios hospitales (por ejemplo, en un mismo área de salud).
+        \item \texttt{dni\_responsable} $\DF$ \texttt{id\_entidad}: no se cumple; la norma no impide que una misma persona sea responsable de la fabricación en varios hospitales (por ejemplo, en una misma área de salud).
         \item \texttt{doc\_tecnica\_art5\_5} $\DF$ \texttt{id\_entidad}: aunque la referencia de la documentación técnica fuese única por hospital, el atributo sería una clave candidata más, por lo que el nivel de normalización no cambiaría.
     \end{itemize}
     \item \textbf{Claves candidatas:} \texttt{id\_entidad}.
@@ -113,7 +115,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{8. \texttt{AGENTE\_ECONOMICO}}
+\relheader{8}{AGENTE\_ECONOMICO}
 \noindent\textbf{Esquema:} \texttt{AGENTE\_ECONOMICO}(\underline{\texttt{id\_entidad}}, \texttt{tipo\_agente}, \texttt{decl\_reprocesamiento\_UE}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{tipo\_agente, decl\_reprocesamiento\_UE}\ $\}$
@@ -124,7 +126,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{9. \texttt{RESPONSABLE\_A\_MEDIDA}}
+\relheader{9}{RESPONSABLE\_A\_MEDIDA}
 \noindent\textbf{Esquema:} \texttt{RESPONSABLE\_A\_MEDIDA}(\underline{\texttt{id\_entidad}}, \texttt{rol\_art21}, \texttt{fecha\_alta\_reg21}, \texttt{fecha\_cese\_reg21}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{rol\_art21, fecha\_alta\_reg21, fecha\_cese\_reg21}\ $\}$
@@ -135,7 +137,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{10. \texttt{DISTRIBUIDOR\_VENDEDOR}}
+\relheader{10}{DISTRIBUIDOR\_VENDEDOR}
 \noindent\textbf{Esquema:} \texttt{DISTRIBUIDOR\_VENDEDOR}(\underline{\texttt{id\_entidad}}, \texttt{fecha\_com\_inicio\_sede}, \texttt{es\_punto\_venta\_exclusivo}, \texttt{dni\_tecnico}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_entidad} \DF \texttt{fecha\_com\_inicio\_sede, es\_punto\_venta\_exclusivo, dni\_tecnico}\ $\}$
@@ -146,7 +148,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{11. \texttt{ESTABLECIMIENTO\_ALMACEN}}
+\relheader{11}{ESTABLECIMIENTO\_ALMACEN}
 \noindent\textbf{Esquema:} \texttt{ESTABLECIMIENTO\_ALMACEN}(\underline{\texttt{cod\_establecimiento}}, \texttt{direccion}, \texttt{tipo\_instalacion}, \texttt{tipos\_productos}, \texttt{fecha\_comunicacion\_ccaa}, \texttt{id\_distribuidor}, \texttt{cod\_ccaa})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{cod\_establecimiento} \DF \texttt{direccion, tipo\_instalacion, tipos\_productos, fecha\_comunicacion\_ccaa, id\_distribuidor, cod\_ccaa}\ $\}$
@@ -164,7 +166,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{12. \texttt{PRODUCTO\_SANITARIO}}
+\relheader{12}{PRODUCTO\_SANITARIO}
 \noindent\textbf{Esquema:} \texttt{PRODUCTO\_SANITARIO}(\underline{\texttt{id\_producto}}, \texttt{nombre\_comercial}, \texttt{modelo}, \texttt{tipo\_producto}, \texttt{clase\_riesgo}, \texttt{es\_implantable}, \texttt{sujeto\_prescripcion})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{nombre\_comercial, modelo, tipo\_producto, clase\_riesgo, es\_implantable, sujeto\_prescripcion}\ $\}$
@@ -180,7 +182,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{13. \texttt{PRODUCTO\_HOSPITALARIO}}
+\relheader{13}{PRODUCTO\_HOSPITALARIO}
 \noindent\textbf{Esquema:} \texttt{PRODUCTO\_HOSPITALARIO}(\underline{\texttt{id\_producto}}, \texttt{id\_hospital})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{id\_hospital}\ $\}$
@@ -190,7 +192,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{14. \texttt{PRODUCTO\_SERIE}}
+\relheader{14}{PRODUCTO\_SERIE}
 \noindent\textbf{Esquema:} \texttt{PRODUCTO\_SERIE}(\underline{\texttt{id\_producto}}, \texttt{UDI\_DI})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{UDI\_DI};\ \ \texttt{UDI\_DI} \DF \texttt{id\_producto}\ $\}$
@@ -200,7 +202,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{15. \texttt{ORGANISMO\_NOTIFICADO}}
+\relheader{15}{ORGANISMO\_NOTIFICADO}
 \noindent\textbf{Esquema:} \texttt{ORGANISMO\_NOTIFICADO}(\underline{\texttt{num\_id\_CE}}, \texttt{nombre\_organismo})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{num\_id\_CE} \DF \texttt{nombre\_organismo}\ $\}$
@@ -210,7 +212,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{16. \texttt{CERTIFICADO\_CONFORMIDAD}}
+\relheader{16}{CERTIFICADO\_CONFORMIDAD}
 \noindent\textbf{Esquema:} \texttt{CERTIFICADO\_CONFORMIDAD}(\underline{\texttt{cod\_certificado}}, \texttt{fecha\_emision}, \texttt{estado}, \texttt{num\_id\_CE})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{cod\_certificado} \DF \texttt{fecha\_emision, estado, num\_id\_CE}\ $\}$
@@ -221,7 +223,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{17. \texttt{PRODUCTO\_A\_MEDIDA}}
+\relheader{17}{PRODUCTO\_A\_MEDIDA}
 \noindent\textbf{Esquema:} \texttt{PRODUCTO\_A\_MEDIDA}(\underline{\texttt{id\_producto}}, \texttt{codigo}, \texttt{descripcion}, \texttt{id\_responsable\_medida}, \texttt{cod\_certificado}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_producto} \DF \texttt{codigo, descripcion, id\_responsable\_medida, cod\_certificado}\ $\}$
@@ -236,7 +238,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{18. \texttt{COMERCIALIZAR}}
+\relheader{18}{COMERCIALIZAR}
 \noindent\textbf{Esquema:} \texttt{COMERCIALIZAR}(\underline{\texttt{id\_agente}, \texttt{id\_producto}}, \texttt{nombre\_comercial\_esp}, \texttt{etiquetado}, \texttt{instrucciones\_uso}, \texttt{fecha\_inicio\_com}, \texttt{fecha\_ult\_actualizacion}, \texttt{fecha\_cese\_com}*, \texttt{estado})
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_agente, id\_producto} \DF \texttt{nombre\_comercial\_esp, etiquetado, instrucciones\_uso, fecha\_inicio\_com, fecha\_ult\_actualizacion, fecha\_cese\_com, estado}\ $\}$
@@ -252,7 +254,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{19. \texttt{LOTE\_UNIDAD}}
+\relheader{19}{LOTE\_UNIDAD}
 \noindent\textbf{Esquema:} \texttt{LOTE\_UNIDAD}(\underline{\texttt{id\_producto}, \texttt{num\_serie\_lote}}, \texttt{UDI\_completo}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_producto, num\_serie\_lote} \DF \texttt{UDI\_completo}\ $\}$
@@ -268,7 +270,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \end{itemize}
 
 %-------------------------------------------------------------------------------
-\subsubsection*{20. \texttt{SUMINISTRO}}
+\relheader{20}{SUMINISTRO}
 \noindent\textbf{Esquema:} \texttt{SUMINISTRO}(\underline{\texttt{id\_suministro}}, \texttt{fecha\_entrega}, \texttt{id\_producto}, \texttt{num\_serie\_lote}, \texttt{id\_proveedor}, \texttt{id\_entidad\_receptora}*, \texttt{dni\_profesional\_receptor}*)
 \begin{itemize}[leftmargin=*]
     \item \textbf{DF:} $F = \{$\ \texttt{id\_suministro} \DF \texttt{fecha\_entrega, id\_producto, num\_serie\_lote, id\_proveedor, id\_entidad\_receptora, dni\_profesional\_receptor}\ $\}$
@@ -290,6 +292,7 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \small
 \begin{tabularx}{\textwidth}{@{}rlXc@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{\#} & \textbf{Relación} & \textbf{Claves candidatas} & \textbf{Forma normal} \\
 \midrule
 1  & \texttt{COMUNIDAD\_AUTONOMA}      & \texttt{cod\_ccaa}; \texttt{nombre\_ccaa} & FNBC \\
@@ -318,7 +321,9 @@ En lo que sigue, $U$ denota el conjunto de atributos de cada relación, las clav
 \label{tab:resumen_fn}
 \end{table}
 
-\textbf{Todas las relaciones del esquema están en FNBC}, por lo que no es necesario aplicar ningún algoritmo de descomposición y se mantienen los 20 esquemas obtenidos en el Hito 1. Al no descomponerse ninguna relación, se conservan trivialmente tanto la información (propiedad de \emph{join} sin pérdida) como las dependencias funcionales.
+\begin{destacado}{Conclusión del análisis de normalización}
+Como recoge la Tabla~\ref{tab:resumen_fn}, \textbf{todas las relaciones del esquema están en FNBC}, por lo que no es necesario aplicar ningún algoritmo de descomposición y se mantienen los 20 esquemas obtenidos en el Hito 1. Al no descomponerse ninguna relación, se conservan trivialmente tanto la información (propiedad de \emph{join} sin pérdida) como las dependencias funcionales.
+\end{destacado}
 
 Este resultado es coherente con el proceso de diseño seguido en el Hito 1:
 \begin{itemize}[leftmargin=*]
@@ -337,6 +342,7 @@ El análisis de dependencias no ha requerido cambios estructurales: se mantienen
 \small
 \begin{tabularx}{\textwidth}{@{}p{3.4cm}XX@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Elemento afectado} & \textbf{Razón de la mejora} & \textbf{Solución adoptada} \\
 \midrule
 \texttt{COMUNIDAD\_AUTONOMA.} \texttt{nombre\_ccaa} & El análisis de DF muestra que \texttt{nombre\_ccaa} $\DF$ \texttt{cod\_ccaa}: es una clave alternativa no declarada en el Hito 1. & Restricción \texttt{UNIQUE} (\texttt{uq\_ccaa\_nombre}). \\

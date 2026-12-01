@@ -3,12 +3,13 @@
 
 En esta sección se plantea y resuelve en Oracle SQL cada una de las cinco consultas del enunciado, recogidas en el fichero \texttt{ConsultasGrupo11.sql}. Para cada consulta se explica primero cómo se ha \textbf{interpretado} el enunciado sobre nuestro esquema. Después se describe el \textbf{planteamiento}: qué tablas intervienen, cómo se enlazan y qué operación relacional resuelve la pregunta, con su expresión en álgebra relacional. Por último se incluye el código SQL y el \textbf{resultado} obtenido sobre la instancia de prueba (tras ejecutar también las transacciones de \texttt{DMLGrupo11.sql}).
 
+\begin{destacado}{Expresión auxiliar de distribución geográfica (\texttt{VENTA\_CCAA})}
 Para las consultas 3, 4 y 5 hay que saber \emph{dónde} se vende un producto. En nuestro esquema (Hito 1), un producto en serie está a la venta en una Comunidad Autónoma cuando un distribuidor tiene una inscripción \textbf{activa} en \texttt{COMERCIALIZAR} para ese producto y dispone de algún establecimiento o almacén (\texttt{ESTABLECIMIENTO\_ALMACEN}) en esa Comunidad (S6, Art. 24). Este camino se reutiliza en las tres consultas:
-
 \begin{multline*}
 \textit{VENTA\_CCAA} = \pi_{\texttt{id\_agente},\,\texttt{id\_producto},\,\texttt{cod\_ccaa}}\Big(\sigma_{\texttt{estado}=\text{`ACTIVO'}}(\texttt{COMERCIALIZAR}) \\
 \bowtie_{\texttt{id\_agente}=\texttt{id\_distribuidor}} \texttt{ESTABLECIMIENTO\_ALMACEN}\Big)
 \end{multline*}
+\end{destacado}
 
 %-------------------------------------------------------------------------------
 \subsection{Consulta 1}
@@ -182,11 +183,13 @@ SELECT DISTINCT
 \small
 \begin{tabularx}{\textwidth}{@{}lXlXl@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Distribuidor} & \textbf{Nombre} & \textbf{Producto} & \textbf{Descripción} & \textbf{CCAA} \\
 \midrule
-ABDCDE & Distribuciones Médicas ABDCDE S.L. & P02 & Jeringa Estéril 5ml & CAT, CYL, MAD \\
-ABDCDE & Distribuciones Médicas ABDCDE S.L. & P05 & Apósito Hidrocoloide 10x10 & CAT, CYL, MAD \\
+\mbox{ABDCDE} & Distribuciones Médicas \mbox{ABDCDE} S.L. & P02 & Jeringa Estéril 5ml & CAT, CYL, MAD \\
+\mbox{ABDCDE} & Distribuciones Médicas \mbox{ABDCDE} S.L. & P05 & Apósito Hidrocoloide 10x10 & CAT, CYL, MAD \\
 \bottomrule
 \end{tabularx}
 \caption{Resultado de la consulta 5 (las tres CCAA de cada producto aparecen en filas separadas en la salida SQL).}
+\label{tab:resultado_c5}
 \end{table}

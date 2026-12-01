@@ -18,17 +18,19 @@ Se utiliza \textbf{Oracle SQL}, el SGBD empleado en los laboratorios de la asign
 \small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Dominio lógico} & \textbf{Atributos} & \textbf{Tipo Oracle} \\
 \midrule
 Identificadores alfanuméricos & \texttt{id\_entidad} (NIF), \texttt{DNI\_NIE}, \texttt{id\_producto}, \texttt{cod\_ccaa}, \texttt{num\_id\_CE}, \texttt{cod\_certificado}, \texttt{cod\_establecimiento}, \texttt{id\_suministro}, \texttt{num\_serie\_lote} & \texttt{VARCHAR2(10..50)} \\
 Códigos UDI & \texttt{UDI\_DI}, \texttt{UDI\_completo} & \texttt{VARCHAR2(50/80)} \\
-Textos descriptivos & nombres, direcciones, contacto, etiquetado, declaraciones\ldots & \texttt{VARCHAR2(60..250)} \\
+Textos y referencias descriptivas & nombres, direcciones, contacto, código a medida, etiquetado, declaraciones\ldots & \texttt{VARCHAR2(30..250)} \\
 Fechas & \texttt{fecha\_*} & \texttt{DATE} \\
 Valores lógicos (S/N) & \texttt{es\_implantable}, \texttt{sujeto\_prescripcion}, \texttt{es\_punto\_venta\_exclusivo} & \texttt{CHAR(1)} + \texttt{CHECK} \\
 Enumerados & \texttt{clase\_riesgo}, \texttt{estado} (\texttt{COMERCIALIZAR}) & \texttt{VARCHAR2} + \texttt{CHECK} \\
 \bottomrule
 \end{tabularx}
 \caption{Correspondencia de dominios y tipos de datos.}
+\label{tab:tipos_datos}
 \end{table}
 
 Los identificadores se definen como cadenas y no como números porque contienen letras (NIF, DNI/NIE, códigos de certificado) o ceros a la izquierda que no deben perderse. Para los valores lógicos se emplea \texttt{CHAR(1)} con \texttt{CHECK (\ldots{} IN ('S','N'))}, ya que las versiones de Oracle usadas en el laboratorio no disponen de tipo \texttt{BOOLEAN} para columnas.
@@ -54,6 +56,7 @@ Oracle solo permite las acciones \texttt{ON DELETE CASCADE} y \texttt{ON DELETE 
 \small
 \begin{tabularx}{\textwidth}{@{}p{3.1cm}p{5.4cm}X@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Política} & \textbf{Claves ajenas} & \textbf{Justificación} \\
 \midrule
 \texttt{ON DELETE CASCADE} &
@@ -65,6 +68,7 @@ Restrictiva (\texttt{NO ACTION}, por defecto) & Resto de claves ajenas: \texttt{
 \bottomrule
 \end{tabularx}
 \caption{Políticas de borrado de las claves ajenas.}
+\label{tab:on_delete}
 \end{table}
 
 \subsubsection*{6. Restricciones de dominio}
@@ -72,8 +76,9 @@ Restrictiva (\texttt{NO ACTION}, por defecto) & Resto de claves ajenas: \texttt{
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{@{}lX@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}X@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Restricción} & \textbf{Condición} \\
 \midrule
 \texttt{ck\_prod\_clase\_riesgo} & \texttt{clase\_riesgo IN ('I','IIa','IIb','III')} (clases del Reglamento (UE) 2017/745) \\
@@ -86,6 +91,7 @@ Restrictiva (\texttt{NO ACTION}, por defecto) & Resto de claves ajenas: \texttt{
 \bottomrule
 \end{tabularx}
 \caption{Restricciones \texttt{CHECK} de dominio y coherencia temporal.}
+\label{tab:checks}
 \end{table}
 
 \subsubsection*{7. Implementación de las restricciones semánticas RI1--RI7}
@@ -97,6 +103,7 @@ Las restricciones que solo involucran atributos de una misma fila se implementan
 \small
 \begin{tabularx}{\textwidth}{@{}lp{3.2cm}p{4.2cm}X@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{RI} & \textbf{Mecanismo} & \textbf{Objeto} & \textbf{Comprobación} \\
 \midrule
 RI1 & 3 disparadores & \texttt{trg\_ri1\_prod\_hosp}, \texttt{trg\_ri1\_prod\_serie}, \texttt{trg\_ri1\_prod\_medida} & Al insertar o modificar un subtipo de producto, comprueba que el \texttt{id\_producto} no exista ya en los otros dos subtipos (exclusividad). Error \texttt{-20001}. \\
@@ -109,6 +116,7 @@ RI7 & \texttt{CHECK} & \texttt{ck\_ri7\_tecnico\_oblig} & \texttt{es\_punto\_ven
 \bottomrule
 \end{tabularx}
 \caption{Implementación de las restricciones semánticas.}
+\label{tab:triggers}
 \end{table}
 
 Como ejemplo, el disparador de RI2 recupera la clase de riesgo y el carácter implantable del producto que se intenta dar de alta como fabricación hospitalaria y aborta la operación si no se cumple el Art. 9.3:
@@ -140,7 +148,9 @@ Una restricción entre dos tablas puede incumplirse modificando \emph{cualquiera
     \item \texttt{trg\_ri246\_prod\_sanitario} (\texttt{BEFORE UPDATE OF clase\_riesgo, es\_implantable ON PRODUCTO\_SANITARIO}) comprueba, cuando cambia la clasificación de un producto, que la nueva clasificación sigue siendo compatible con sus filas en \texttt{PRODUCTO\_HOSPITALARIO} (RI2), \texttt{LOTE\_UNIDAD} (RI4) y \texttt{PRODUCTO\_A\_MEDIDA} (RI6). Solo se dispara en \texttt{UPDATE}, porque en el momento de insertar el producto todavía no puede tener filas en esas tablas.
     \item \texttt{trg\_ri3\_dist\_punto\_venta} (disparador \texttt{BEFORE INSERT OR UPDATE} sobre \texttt{DISTRIBUIDOR\_VENDEDOR}, con cláusula \texttt{WHEN (NEW.es\_punto\_venta\_exclusivo = 'S')}) impide que un agente con inscripciones en \texttt{COMERCIALIZAR} pase a ser punto de venta exclusiva. Incluye \texttt{INSERT} porque la clave ajena de \texttt{COMERCIALIZAR} apunta a \texttt{AGENTE\_ECONOMICO}, así que el agente puede tener inscripciones antes de darse de alta como distribuidor.
 \end{itemize}
+\begin{destacado}{Evitación del error de tabla mutante (\texttt{ORA-04091}) y totalidad de \texttt{RI1}}
 Ambos disparadores leen las tablas hijas durante la modificación de columnas que no son clave de la tabla padre, por lo que no se produce el error de tabla mutante de Oracle. Respecto a RI1, los disparadores garantizan la \textbf{exclusividad} de la jerarquía de productos. La \textbf{totalidad} (que todo producto pertenezca a algún subtipo) no puede comprobarse al insertar en \texttt{PRODUCTO\_SANITARIO}, porque la fila del supertipo debe existir antes de insertar la del subtipo. Por ello se garantiza a nivel de transacción: el alta de un producto (T1, T2, T5) inserta en la misma transacción la fila del supertipo y la de su subtipo antes del \texttt{COMMIT}.
+\end{destacado}
 
 \subsection{Población de la base de datos (\texttt{DMLInsercionGrupo11.sql})}
 
@@ -151,6 +161,7 @@ El script de inserción carga una instancia de prueba pequeña pero diseñada pa
 \small
 \begin{tabularx}{\textwidth}{@{}p{4.1cm}X@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Tablas} & \textbf{Contenido y propósito} \\
 \midrule
 \texttt{COMUNIDAD\_AUTONOMA} & CYL, MAD y CAT. Representan el ``territorio nacional'' de la instancia de prueba. \\
@@ -165,6 +176,7 @@ El script de inserción carga una instancia de prueba pequeña pero diseñada pa
 \bottomrule
 \end{tabularx}
 \caption{Instancia de prueba.}
+\label{tab:instancia}
 \end{table}
 
 Las constantes propias de la instancia (\texttt{'ABDCDE'}, \texttt{'CYL'}) solo aparecen en los scripts DML y de consultas, tal como las fija el enunciado; el DDL es independiente de los datos.
@@ -244,15 +256,17 @@ SELECT s.id_suministro, s.fecha_entrega, ps.UDI_DI, lu.num_serie_lote, lu.UDI_co
 \begin{table}[H]
 \centering
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}llXXXl@{}}
+\begin{tabularx}{\textwidth}{@{}ll>{\ttfamily\scriptsize}lXXl@{}}
 \toprule
-\textbf{id\_suministro} & \textbf{fecha\_entrega} & \textbf{UDI\_completo} & \textbf{proveedor} & \textbf{receptor} & \textbf{tipo} \\
+\rowcolor{uvaTint}
+\textbf{id\_suministro} & \textbf{fecha\_entrega} & \textbf{\normalfont\scriptsize UDI\_completo} & \textbf{proveedor} & \textbf{receptor} & \textbf{tipo} \\
 \midrule
 SUM-001 & 01/05/2026 & UDI-COMPLETO-P03-999 & Suministros Sanitarios Centro S.A. & Hospital Clínico Univ. Valladolid & ENTIDAD \\
 SUM-002 & 15/05/2026 & UDI-COMPLETO-P03-999 & Suministros Sanitarios Centro S.A. & Dr. Javier Vega Alonso & PROFESIONAL \\
 \bottomrule
 \end{tabularx}
 \caption{Cadena de trazabilidad de la unidad SER-999 del producto UDI-P03.}
+\label{tab:resultado_t4}
 \end{table}
 
 \subsection{Validación de los scripts}
@@ -273,6 +287,7 @@ Para comprobar que los scripts funcionan sobre una base de datos Oracle real, el
 \small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
 \toprule
+\rowcolor{uvaTint}
 \textbf{Restricción} & \textbf{Sentencia inválida probada} & \textbf{Error esperado} \\
 \midrule
 RI1 & Dar de alta P02 (en serie) también como producto hospitalario & \texttt{ORA-20001} \\
@@ -294,4 +309,5 @@ Estado/cese & Marcar como \texttt{CESADO} una comercialización sin fecha de ces
 \bottomrule
 \end{tabularx}
 \caption{Pruebas negativas de las restricciones de integridad.}
+\label{tab:tests_ci}
 \end{table}
