@@ -136,7 +136,235 @@ flowchart TB
 ### 🧪 Resultados de la Última Ejecución CI
 
 <!-- TESTS:START -->
-*Los resultados detallados se actualizarán automáticamente al completarse el workflow de GitHub Actions.*
+✅ **79 / 79 pruebas superadas** (`2026-12-01 19:56 UTC` · Commit [`37db533`](https://github.com/Oteero/TDBD-Practica-2627/commit/37db53344e2a61bc4f50b6e1211b622ca3c42447))
+
+| Suite | Pasadas | Fallidas | Estado |
+| :--- | :---: | :---: | :---: |
+| Coherencia SQL <-> LaTeX | 7 | 0 | ✅ |
+| Suite principal (Oracle 23 Free) | 65 | 0 | ✅ |
+| Limpieza DROP TABLE | 1 | 0 | ✅ |
+| Instancia alternativa (Oracle 23 Free) | 6 | 0 | ✅ |
+
+<details>
+<summary>📊 Resultados reales de las consultas y T4 (Oracle Database 23 Free)</summary>
+
+**Transaccion T4 (Trazabilidad UDI-P03 / SER-999)** (2 filas)
+
+| ID_SUMINISTRO | FECHA_ENTREGA | UDI_DI | NUM_SERIE_LOTE | UDI_COMPLETO | PROVEEDOR | RECEPTOR | TIPO_RECEPTOR |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| SUM-001 | 2026-05-01 | UDI-P03 | SER-999 | UDI-COMPLETO-P03-999 | Suministros Sanitarios Centro S.A. | Hospital Clinico Universitario Valladolid | ENTIDAD |
+| SUM-002 | 2026-05-15 | UDI-P03 | SER-999 | UDI-COMPLETO-P03-999 | Suministros Sanitarios Centro S.A. | Dr. Javier Vega Alonso | PROFESIONAL |
+
+**Consulta 1 (Instancia principal)** (1 fila)
+
+| ID_ENTIDAD | NOMBRE_HOSPITAL | DOMICILIO | CONTACTO_HOSPITAL | COD_CCAA_SEDE | DNI_RESPONSABLE | PERSONA_CONTACTO | CONTACTO_RESPONSABLE |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| HOSP01 | Hospital Clinico Universitario Valladolid | Av. Ramon y Cajal 3, Valladolid | contacto@hcuv.es | CYL | 11111111A | Dra. Elena Ruiz Sanz | elena.ruiz@hcuva.es / 983111001 |
+
+**Consulta 2 (Instancia principal)** (2 filas)
+
+| ID_PRODUCTO | NOMBRE_COMERCIAL | MODELO | TIPO_PRODUCTO | CLASE_RIESGO | UDI_DI | NOMBRE_COMERCIAL_ESP | ESTADO |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| P02 | Jeringa Esteril 5ml | JE-5 | Consumible | IIa | UDI-P02 | Jeringa Esteril ABDCDE | ACTIVO |
+| P05 | Aposito Hidrocoloide 10x10 | AH-10 | Curas | I | UDI-P05 | Aposito Hidrocoloide ABDCDE | ACTIVO |
+
+**Consulta 3 (Instancia principal)** (2 filas)
+
+| ID_PRODUCTO | NOMBRE_COMERCIAL | MODELO | UDI_DI |
+| :--- | :--- | :--- | :--- |
+| P02 | Jeringa Esteril 5ml | JE-5 | UDI-P02 |
+| P05 | Aposito Hidrocoloide 10x10 | AH-10 | UDI-P05 |
+
+**Consulta 4 (Instancia principal)** (2 filas)
+
+| ID_ENTIDAD | NOMBRE_DISTRIBUIDOR | DOMICILIO |
+| :--- | :--- | :--- |
+| DIST02 | Suministros Sanitarios Centro S.A. | Av. America 45, Madrid |
+| FARM01 | Farmacia Plaza Mayor | Plaza Mayor 8, Valladolid |
+
+**Consulta 5 (Instancia principal)** (6 filas)
+
+| ID_DISTRIBUIDOR | NOMBRE_DISTRIBUIDOR | ID_PRODUCTO | PRODUCTO | COD_CCAA | DONDE_SE_COMERCIALIZA |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P02 | Jeringa Esteril 5ml | CAT | Cataluna |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P02 | Jeringa Esteril 5ml | CYL | Castilla y Leon |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P02 | Jeringa Esteril 5ml | MAD | Comunidad de Madrid |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P05 | Aposito Hidrocoloide 10x10 | CAT | Cataluna |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P05 | Aposito Hidrocoloide 10x10 | CYL | Castilla y Leon |
+| ABDCDE | Distribuciones Medicas ABDCDE S.L. | P05 | Aposito Hidrocoloide 10x10 | MAD | Comunidad de Madrid |
+
+**Consulta 1 (Instancia alternativa)** (1 fila)
+
+| ID_ENTIDAD | NOMBRE_HOSPITAL | DOMICILIO | CONTACTO_HOSPITAL | COD_CCAA_SEDE | DNI_RESPONSABLE | PERSONA_CONTACTO | CONTACTO_RESPONSABLE |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| H_ALT1 | Hospital Universitario Salamanca | Paseo San Vicente | h1@alt.es | ES-CL | 70000001A | Dra. Ana Torres | ana@halt1.es |
+
+**Consulta 2 (Instancia alternativa)** (3 filas)
+
+| ID_PRODUCTO | NOMBRE_COMERCIAL | MODELO | TIPO_PRODUCTO | CLASE_RIESGO | UDI_DI | NOMBRE_COMERCIAL_ESP | ESTADO |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| PS_NAC | Cateter Nacional | CN | Cardio | IIb | UDI-ALT-NAC | Cateter Nac AB | ACTIVO |
+| PS_SOLO_AB | Venda Central | VC | Curas | I | UDI-ALT-AB | Venda AB | ACTIVO |
+| PS_CES | Termometro Cesado | TC | Diagnostico | I | UDI-ALT-CES | Termometro AB | CESADO |
+
+**Consulta 3 (Instancia alternativa)** (1 fila)
+
+| ID_PRODUCTO | NOMBRE_COMERCIAL | MODELO | UDI_DI |
+| :--- | :--- | :--- | :--- |
+| PS_NAC | Cateter Nacional | CN | UDI-ALT-NAC |
+
+**Consulta 4 (Instancia alternativa)** (3 filas)
+
+| ID_ENTIDAD | NOMBRE_DISTRIBUIDOR | DOMICILIO |
+| :--- | :--- | :--- |
+| D_SUR | Distribuidor Sur y Noroeste | Av. Sur 10 |
+| D_CESADO | Distribuidor Cesado CyL | C/ Leon 4 |
+| D_SIN_PROD | Distribuidor Sin Productos | C/ Burgos 8 |
+
+**Consulta 5 (Instancia alternativa)** (4 filas)
+
+| ID_DISTRIBUIDOR | NOMBRE_DISTRIBUIDOR | ID_PRODUCTO | PRODUCTO | COD_CCAA | DONDE_SE_COMERCIALIZA |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| ABDCDE | Distribuidor ABDCDE Alternativo | PS_NAC | Cateter Nacional | ES-CL | Castilla y León |
+| ABDCDE | Distribuidor ABDCDE Alternativo | PS_NAC | Cateter Nacional | ES-MD | Madrid |
+| ABDCDE | Distribuidor ABDCDE Alternativo | PS_SOLO_AB | Venda Central | ES-CL | Castilla y León |
+| ABDCDE | Distribuidor ABDCDE Alternativo | PS_SOLO_AB | Venda Central | ES-MD | Madrid |
+
+</details>
+
+<details>
+<summary>📋 Listado completo de las 79 pruebas ejecutadas</summary>
+
+#### Coherencia SQL <-> LaTeX (7/7)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | 20 CREATE TABLE en DDLGrupo11.sql | — |
+| ✅ | Todas las tablas en BaseDatosPartida.tex | — |
+| ✅ | Todas las tablas en DisenoRelacional.tex | — |
+| ✅ | Todas las restricciones CHECK/UNIQUE (13) documentadas | — |
+| ✅ | 9 triggers en DDLGrupo11.sql | — |
+| ✅ | Todos los triggers documentados en CreacionManipulacionBD.tex | — |
+| ✅ | Sin marcadores TODO pendientes en Latex/Hito2/ | — |
+
+#### Estructura y RI1 (4/4)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | Sin objetos invalidos (triggers compilados) | — |
+| ✅ | 20 tablas creadas | — |
+| ✅ | 9 triggers creados (RI1 x3, RI2, RI3 x2, RI4, RI6, RI2/4/6 en PRODUCTO_SANITARIO) | — |
+| ✅ | RI1 totalidad y particion exclusiva en instancia cargada | — |
+
+#### Transacciones T2-T4 (5/5)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | T2 INSERT ('DIST02','P05') activo desde 2026-06-01 | — |
+| ✅ | T2 UPDATE renovacion anual ('ABDCDE','P02') a 2026-11-30 | — |
+| ✅ | T3 INSERT lote LOT-002 y suministro SUM-003 a FARM01 | — |
+| ✅ | T4 SELECT presente en DMLGrupo11.sql | — |
+| ✅ | T4 cadena cronologica de trazabilidad | — |
+
+#### Consultas (Instancia principal) (6/6)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | 5 consultas en ConsultasGrupo11.sql | — |
+| ✅ | Consulta 1 | — |
+| ✅ | Consulta 2 | — |
+| ✅ | Consulta 3 | — |
+| ✅ | Consulta 4 | — |
+| ✅ | Consulta 5 | — |
+
+#### Pruebas negativas (RI1-RI7, CHECK, UNIQUE) (35/35)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | RI1 producto serie en PRODUCTO_HOSPITALARIO | — |
+| ✅ | RI1 producto hospitalario en PRODUCTO_SERIE | — |
+| ✅ | RI1 producto a medida en PRODUCTO_SERIE | — |
+| ✅ | RI1 producto hospitalario en PRODUCTO_A_MEDIDA | — |
+| ✅ | RI1 producto serie en PRODUCTO_A_MEDIDA | — |
+| ✅ | RI2 hospital fabrica clase III implantable | — |
+| ✅ | RI2 hospital fabrica clase IIb no implantable | — |
+| ✅ | RI2 hospital fabrica clase I implantable | — |
+| ✅ | RI3 farmacia en COMERCIALIZAR | — |
+| ✅ | RI3 agente con inscripciones intenta INSERT como punto venta | — |
+| ✅ | RI4 lote clase III sin UDI completo | — |
+| ✅ | RI4 UPDATE pone UDI_completo NULL en clase III implantable | — |
+| ✅ | RI5 suministro sin receptor | — |
+| ✅ | RI5 suministro con dos receptores | — |
+| ✅ | RI6 a medida clase III sin certificado | — |
+| ✅ | RI6 UPDATE quita certificado a medida clase III implantable | — |
+| ✅ | RI7 distribuidor sin tecnico | — |
+| ✅ | Dominio clase_riesgo | — |
+| ✅ | Dominio es_implantable | — |
+| ✅ | Dominio sujeto_prescripcion | — |
+| ✅ | Dominio es_punto_venta_exclusivo | — |
+| ✅ | Dominio COMERCIALIZAR.estado | — |
+| ✅ | UDI_DI unico | — |
+| ✅ | nombre_ccaa unico (uq_ccaa_nombre) | — |
+| ✅ | RI2 producto hospitalario pasa a clase III | — |
+| ✅ | RI2 producto hospitalario pasa a implantable | — |
+| ✅ | RI4 producto con lotes sin UDI pasa a III implantable | — |
+| ✅ | RI6 producto a medida sin certificado pasa a III implantable | — |
+| ✅ | RI3 distribuidor con inscripciones pasa a punto de venta | — |
+| ✅ | ck_hosp_fechas cese anterior a inicio | — |
+| ✅ | ck_resp_med_fechas cese anterior a alta | — |
+| ✅ | ck_com_fechas actualizacion anterior a inicio | — |
+| ✅ | ck_com_fechas cese anterior a inicio | — |
+| ✅ | Comercializacion CESADA sin fecha de cese | — |
+| ✅ | Comercializacion ACTIVA con fecha de cese | — |
+
+#### Borrado restrictivo (NO ACTION) (6/6)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | FK restrictiva DELETE PRODUCTO_SERIE con lotes | — |
+| ✅ | FK restrictiva DELETE LOTE_UNIDAD con suministros | — |
+| ✅ | FK restrictiva DELETE COMUNIDAD_AUTONOMA en uso | — |
+| ✅ | FK restrictiva DELETE CERTIFICADO_CONFORMIDAD en uso | — |
+| ✅ | FK restrictiva DELETE RESPONSABLE_HOSPITAL en uso | — |
+| ✅ | FK restrictiva DELETE PRODUCTO_SANITARIO con historial | — |
+
+#### Borrado en cascada (ON DELETE CASCADE) (3/3)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | ON DELETE CASCADE PRODUCTO_SANITARIO -> PRODUCTO_HOSPITALARIO | — |
+| ✅ | ON DELETE CASCADE ENTIDAD -> AGENTE -> DISTRIBUIDOR -> ESTABLECIMIENTO | — |
+| ✅ | ON DELETE CASCADE PERSONA -> PROFESIONAL_RECEPTOR | — |
+
+#### Pruebas positivas (6/6)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | Cambio de clase valido (P02 a IIb, no hospitalario) | — |
+| ✅ | Producto a medida con certificado sigue siendo III implantable | — |
+| ✅ | Farmacia sin inscripciones sigue como punto de venta | — |
+| ✅ | Cese de una comercializacion con su fecha | — |
+| ✅ | Comercializacion en estado BAJA sin fecha de cese | — |
+| ✅ | Comercializacion en estado BAJA con fecha de cese | — |
+
+#### Limpieza DROP TABLE (1/1)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | Bloque DROP TABLE de DDLGrupo11.sql | `20 tablas eliminadas, 0 restantes` |
+
+#### Consultas (Instancia alternativa) (6/6)
+
+| Estado | Prueba | Detalle |
+| :---: | :--- | :--- |
+| ✅ | 5 consultas presentes | — |
+| ✅ | Consulta 1 (sin duplicados por multiples productos) | — |
+| ✅ | Consulta 2 (ABDCDE con activas y cesadas) | — |
+| ✅ | Consulta 3 (division colaborativa entre ABDCDE + D_SUR) | — |
+| ✅ | Consulta 4 (CyL con codigo ES-CL, incluye D_CESADO y D_SIN_PROD) | — |
+| ✅ | Consulta 5 (DISTINCT pese a 2 almacenes en ES-CL, excluye PS_CES) | — |
+
+</details>
 <!-- TESTS:END -->
 
 ---
