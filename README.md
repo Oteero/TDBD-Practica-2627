@@ -9,7 +9,7 @@
 ![Oracle SQL](https://img.shields.io/badge/Oracle_SQL-23_Free-F80000?style=flat&logo=oracle&logoColor=white)
 ![PL/SQL](https://img.shields.io/badge/PL%2FSQL-9_Triggers-CC0000?style=flat)
 ![Normalización](https://img.shields.io/badge/Normalizaci%C3%B3n-20%2F20_FNBC-2E7D32?style=flat)
-![Tests CI](https://img.shields.io/badge/Tests_CI-20_Pruebas_(16_Neg_%2B_4_Pos)-0E7490?style=flat)
+![Tests CI](https://img.shields.io/badge/Tests_CI-Oracle_Free_23_%2B_Instancia_Alt-0E7490?style=flat)
 ![LaTeX](https://img.shields.io/badge/LaTeX-Memorias_PDF-008080?style=flat&logo=latex&logoColor=white)
 ![Curso](https://img.shields.io/badge/Curso-2026%2F27-8C1D40?style=flat)
 ![Grupo](https://img.shields.io/badge/Grupo-11_UVa-1F2937?style=flat)
@@ -126,8 +126,10 @@ flowchart TB
 
 ### Validación Automática en CI ([`.github/workflows/test-sql.yml`](.github/workflows/test-sql.yml))
 
-1. Levanta **Oracle Database 23 Free** (`gvenzl/oracle-free:23-slim-faststart`) y ejecuta los 4 scripts en orden con `WHENEVER SQLERROR EXIT FAILURE` ([`tests/run_scripts.sql`](tests/run_scripts.sql)).
-2. Verifica con [`tests/test_hito2.py`](tests/test_hito2.py): **20 tablas**, **9 *triggers***, **0 objetos `INVALID`**, resultados exactos de las **5 consultas**, **16 pruebas negativas** (rechazo esperado `ORA-20001..20006`, `ORA-02290`, `ORA-00001`) y **4 pruebas positivas** de actualización válida.
+1. **Coherencia SQL ↔ LaTeX ([`tests/test_docs_sync.py`](tests/test_docs_sync.py)):** Verifica que las 20 tablas, restricciones `CHECK`/`UNIQUE` y 9 *triggers* del DDL están documentados en `Latex/Hito2/` sin `\todo` pendientes.
+2. **Ejecución en Oracle Database 23 Free ([`tests/run_scripts.sql`](tests/run_scripts.sql)):** Ejecuta los 4 scripts en orden con `WHENEVER SQLERROR EXIT FAILURE`.
+3. **Suite principal ([`tests/test_hito2.py`](tests/test_hito2.py)):** Verifica 20 tablas, 9 *triggers*, 0 objetos `INVALID`, totalidad/partición de `RI1`, transacciones `T2–T4`, las 5 consultas, pruebas `ON DELETE CASCADE` / `NO ACTION` (`ORA-02292`), matriz completa de pruebas negativas (`RI1–RI7`, dominios, fechas, `UNIQUE`) y pruebas positivas.
+4. **Instancia alternativa ([`tests/drop_schema.py`](tests/drop_schema.py), [`tests/alt_instance.sql`](tests/alt_instance.sql), [`tests/test_alt_instance.py`](tests/test_alt_instance.py)):** Ejecuta el bloque `DROP TABLE` del DDL, recrea el esquema desde cero y valida división colaborativa entre varios distribuidores, códigos CCAA alternativos (`'ES-CL'`), `CESADO` y `DISTINCT`.
 
 </details>
 
@@ -163,8 +165,13 @@ Práctica/
 │   ├── Hito2/                    # Fuente LaTeX modular del Hito 2
 │   └── Recursos/                 # Logo UVa y diagramas E/R en PNG
 ├── tests/
+│   ├── alt_instance.sql          # Instancia alternativa de pruebas límite
+│   ├── drop_schema.py            # Verificación del bloque DROP TABLE
+│   ├── run_alt.sql               # Recreación DDL + carga alternativa
 │   ├── run_scripts.sql           # Ejecución secuencial en sqlplus
-│   └── test_hito2.py             # Validación automática de consultas, 16 tests neg. y 4 pos.
+│   ├── test_alt_instance.py      # Validación de consultas en instancia alt.
+│   ├── test_docs_sync.py         # Coherencia DDL ↔ memoria LaTeX
+│   └── test_hito2.py             # Suite principal (T2–T4, DELETE, RI1–RI7)
 └── README.md
 ```
 

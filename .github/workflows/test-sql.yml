@@ -2,9 +2,9 @@ name: Test SQL Hito 2 (Oracle)
 
 on:
   push:
-    paths: ['hito2/**', 'tests/**', '.github/workflows/test-sql.yml']
+    paths: ['hito2/**', 'tests/**', 'Latex/Hito2/**', '.github/workflows/test-sql.yml']
   pull_request:
-    paths: ['hito2/**', 'tests/**', '.github/workflows/test-sql.yml']
+    paths: ['hito2/**', 'tests/**', 'Latex/Hito2/**', '.github/workflows/test-sql.yml']
   workflow_dispatch:
 
 jobs:
@@ -12,6 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Verificar coherencia SQL y memoria LaTeX
+        run: python tests/test_docs_sync.py
 
       - name: Arrancar Oracle Free
         run: |
@@ -24,11 +31,16 @@ jobs:
       - name: Ejecutar DDL, inserciones, transacciones y consultas
         run: docker exec ora sqlplus -s -L test/test@//localhost/FREEPDB1 @/scripts/tests/run_scripts.sql
 
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-
-      - name: Tests automaticos (resultados de consultas y RI1-RI7)
+      - name: Tests automaticos (T2-T4, consultas, DELETE, RI1-RI7 y CHECKs)
         run: |
           pip install -q oracledb
           python tests/test_hito2.py
+
+      - name: Probar bloque DROP TABLE de DDLGrupo11.sql
+        run: python tests/drop_schema.py
+
+      - name: Recrear DDL y cargar instancia alternativa
+        run: docker exec ora sqlplus -s -L test/test@//localhost/FREEPDB1 @/scripts/tests/run_alt.sql
+
+      - name: Verificar 5 consultas sobre instancia alternativa
+        run: python tests/test_alt_instance.py

@@ -1,0 +1,75 @@
+-- ============================================================================
+-- Instancia alternativa para probar portabilidad del DDL y casos limite
+-- de las 5 consultas (division colaborativa, codigo no-'CYL', CESADO, DISTINCT)
+-- ============================================================================
+
+INSERT INTO COMUNIDAD_AUTONOMA VALUES ('ES-CL', 'Castilla y León');
+INSERT INTO COMUNIDAD_AUTONOMA VALUES ('ES-MD', 'Madrid');
+INSERT INTO COMUNIDAD_AUTONOMA VALUES ('ES-AN', 'Andalucía');
+INSERT INTO COMUNIDAD_AUTONOMA VALUES ('ES-GA', 'Galicia');
+
+INSERT INTO PERSONA VALUES ('70000001A', 'Dra. Ana Torres',   'ana@halt1.es');
+INSERT INTO PERSONA VALUES ('70000002B', 'Dr. Luis Mora',     'luis@halt2.es');
+INSERT INTO PERSONA VALUES ('70000003C', 'Tecnico Uno',       'tec1@alt.es');
+INSERT INTO PERSONA VALUES ('70000004D', 'Tecnico Dos',       'tec2@alt.es');
+
+INSERT INTO RESPONSABLE_HOSPITAL VALUES ('70000001A');
+INSERT INTO RESPONSABLE_HOSPITAL VALUES ('70000002B');
+INSERT INTO TECNICO_RESPONSABLE VALUES ('70000003C', 'Farmacia');
+INSERT INTO TECNICO_RESPONSABLE VALUES ('70000004D', 'Ingenieria Biomedica');
+
+INSERT INTO ENTIDAD VALUES ('H_ALT1', 'Hospital Universitario Salamanca', 'Paseo San Vicente', 'h1@alt.es', 'ES-CL');
+INSERT INTO ENTIDAD VALUES ('H_ALT2', 'Hospital Sin Produccion',          'C/ Mayor 1',        'h2@alt.es', 'ES-MD');
+INSERT INTO ENTIDAD VALUES ('ABDCDE', 'Distribuidor ABDCDE Alternativo',  'Pol. Norte',        'ab@alt.es', 'ES-CL');
+INSERT INTO ENTIDAD VALUES ('D_SUR',  'Distribuidor Sur y Noroeste',      'Av. Sur 10',        'ds@alt.es', 'ES-AN');
+INSERT INTO ENTIDAD VALUES ('D_CESADO',   'Distribuidor Cesado CyL',      'C/ Leon 4',         'dc@alt.es', 'ES-CL');
+INSERT INTO ENTIDAD VALUES ('D_SIN_PROD', 'Distribuidor Sin Productos',   'C/ Burgos 8',       'sp@alt.es', 'ES-CL');
+
+INSERT INTO HOSPITAL VALUES ('H_ALT1', DATE '2024-02-01', NULL, 'Decl 5.5e', 'Doc H1', '70000001A');
+INSERT INTO HOSPITAL VALUES ('H_ALT2', DATE '2024-03-01', NULL, 'Decl 5.5e', 'Doc H2', '70000002B');
+
+INSERT INTO AGENTE_ECONOMICO VALUES ('ABDCDE',     'DISTRIBUIDOR', NULL);
+INSERT INTO AGENTE_ECONOMICO VALUES ('D_SUR',      'DISTRIBUIDOR', NULL);
+INSERT INTO AGENTE_ECONOMICO VALUES ('D_CESADO',   'DISTRIBUIDOR', NULL);
+INSERT INTO AGENTE_ECONOMICO VALUES ('D_SIN_PROD', 'DISTRIBUIDOR', NULL);
+
+INSERT INTO DISTRIBUIDOR_VENDEDOR VALUES ('ABDCDE',     DATE '2023-01-10', 'N', '70000003C');
+INSERT INTO DISTRIBUIDOR_VENDEDOR VALUES ('D_SUR',      DATE '2023-02-10', 'N', '70000004D');
+INSERT INTO DISTRIBUIDOR_VENDEDOR VALUES ('D_CESADO',   DATE '2023-03-10', 'N', '70000003C');
+INSERT INTO DISTRIBUIDOR_VENDEDOR VALUES ('D_SIN_PROD', DATE '2023-04-10', 'N', '70000004D');
+
+-- ABDCDE: 2 almacenes en ES-CL (prueba DISTINCT en C5) + 1 en ES-MD
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-1', 'Pol. 1, Valladolid', 'ALMACEN', 'Serie', DATE '2023-01-15', 'ABDCDE', 'ES-CL');
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-2', 'Pol. 2, Leon',       'ALMACEN', 'Serie', DATE '2023-01-16', 'ABDCDE', 'ES-CL');
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-3', 'Pol. 3, Madrid',     'ALMACEN', 'Serie', DATE '2023-01-17', 'ABDCDE', 'ES-MD');
+-- D_SUR cubre ES-AN y ES-GA (no CyL)
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-4', 'Pol. 4, Sevilla',    'ALMACEN', 'Serie', DATE '2023-02-15', 'D_SUR',  'ES-AN');
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-5', 'Pol. 5, Vigo',       'ALMACEN', 'Serie', DATE '2023-02-16', 'D_SUR',  'ES-GA');
+-- D_CESADO y D_SIN_PROD en ES-CL
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-6', 'Pol. 6, Palencia',   'ALMACEN', 'Serie', DATE '2023-03-15', 'D_CESADO',   'ES-CL');
+INSERT INTO ESTABLECIMIENTO_ALMACEN VALUES ('EA-7', 'Pol. 7, Burgos',     'ALMACEN', 'Serie', DATE '2023-04-15', 'D_SIN_PROD', 'ES-CL');
+
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PA1',       'Solucion Interna A', 'M1', 'Uso Interno', 'I',   'N', 'N');
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PA2',       'Solucion Interna B', 'M2', 'Uso Interno', 'IIa', 'N', 'N');
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PS_NAC',    'Cateter Nacional',   'CN', 'Cardio',      'IIb', 'N', 'S');
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PS_SOLO_AB','Venda Central',      'VC', 'Curas',       'I',   'N', 'N');
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PS_CES',    'Termometro Cesado',  'TC', 'Diagnostico', 'I',   'N', 'N');
+INSERT INTO PRODUCTO_SANITARIO VALUES ('PS_CES2',   'Bata Cesada',        'BC', 'Proteccion',  'I',   'N', 'N');
+
+-- H_ALT1 fabrica 2 productos internos (C1 debe devolver H_ALT1 una sola vez)
+INSERT INTO PRODUCTO_HOSPITALARIO VALUES ('PA1', 'H_ALT1');
+INSERT INTO PRODUCTO_HOSPITALARIO VALUES ('PA2', 'H_ALT1');
+
+INSERT INTO PRODUCTO_SERIE VALUES ('PS_NAC',     'UDI-ALT-NAC');
+INSERT INTO PRODUCTO_SERIE VALUES ('PS_SOLO_AB', 'UDI-ALT-AB');
+INSERT INTO PRODUCTO_SERIE VALUES ('PS_CES',     'UDI-ALT-CES');
+INSERT INTO PRODUCTO_SERIE VALUES ('PS_CES2',    'UDI-ALT-CES2');
+
+-- PS_NAC: entre ABDCDE (ES-CL, ES-MD) y D_SUR (ES-AN, ES-GA) cubre las 4 CCAA
+INSERT INTO COMERCIALIZAR VALUES ('ABDCDE',   'PS_NAC',     'Cateter Nac AB',  'E', 'I', DATE '2024-01-01', DATE '2026-01-01', NULL, 'ACTIVO');
+INSERT INTO COMERCIALIZAR VALUES ('D_SUR',    'PS_NAC',     'Cateter Nac Sur', 'E', 'I', DATE '2024-01-01', DATE '2026-01-01', NULL, 'ACTIVO');
+INSERT INTO COMERCIALIZAR VALUES ('ABDCDE',   'PS_SOLO_AB', 'Venda AB',        'E', 'I', DATE '2024-01-01', DATE '2026-01-01', NULL, 'ACTIVO');
+INSERT INTO COMERCIALIZAR VALUES ('ABDCDE',   'PS_CES',     'Termometro AB',   'E', 'I', DATE '2024-01-01', DATE '2025-01-01', DATE '2026-05-01', 'CESADO');
+INSERT INTO COMERCIALIZAR VALUES ('D_CESADO', 'PS_CES2',    'Bata Cesada',     'E', 'I', DATE '2024-01-01', DATE '2025-01-01', DATE '2026-04-01', 'CESADO');
+
+COMMIT;
