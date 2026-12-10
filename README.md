@@ -136,7 +136,7 @@ flowchart TB
 ### 🧪 Resultados de la Última Ejecución CI
 
 <!-- TESTS:START -->
-✅ **79 / 79 pruebas superadas** (`2026-12-01 19:56 UTC` · Commit [`37db533`](https://github.com/Oteero/TDBD-Practica-2627/commit/37db53344e2a61bc4f50b6e1211b622ca3c42447))
+✅ **79 / 79 pruebas superadas** (`2026-12-10 21:42 UTC` · Commit [`d39c554`](https://github.com/Oteero/TDBD-Practica-2627/commit/d39c554e0d1622117ee42060b6883ce75185eaa8))
 
 | Suite | Pasadas | Fallidas | Estado |
 | :--- | :---: | :---: | :---: |
