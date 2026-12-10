@@ -11,7 +11,7 @@ El script \textbf{solo contiene definición de esquema} (no inserta datos), de m
 
 \subsubsection*{2. SGBD y tipos de datos}
 
-Se utiliza \textbf{Oracle SQL}, el SGBD empleado en los laboratorios de la asignatura. Los scripts se han probado sobre Oracle Database Free 23 (véase el apartado~\ref{subsec:validacion}). La correspondencia entre los dominios lógicos del Hito 1 y los tipos de Oracle es la siguiente:
+Se utiliza \textbf{Oracle SQL}, el SGBD empleado en los laboratorios de la asignatura. Los scripts se han probado en local sobre Oracle Database Free 23 (véase el apartado~\ref{subsec:validacion}). La correspondencia entre los dominios lógicos del Hito 1 y los tipos de Oracle es la siguiente:
 
 \begin{table}[H]
 \centering
@@ -272,14 +272,14 @@ SUM-002 & 15/05/2026 & UDI-COMPLETO-P03-999 & Suministros Sanitarios Centro S.A.
 \subsection{Validación de los scripts}
 \label{subsec:validacion}
 
-Para comprobar que los scripts funcionan sobre una base de datos Oracle real, el repositorio del grupo incluye una prueba automática (GitHub Actions) que en cada cambio de los scripts:
+Para comprobar que los scripts funcionan sobre una base de datos Oracle real, se ha ejecutado una batería completa de pruebas en local sobre Oracle Database Free 23 siguiendo estos pasos:
 
 \begin{enumerate}[leftmargin=*]
-    \item Arranca un contenedor con Oracle Database Free 23 y ejecuta los cuatro scripts en el orden indicado en la introducción, con la directiva \texttt{WHENEVER SQLERROR EXIT FAILURE}, de modo que cualquier error detiene la prueba.
-    \item Comprueba la estructura: 20 tablas, 9 disparadores y ningún objeto en estado \texttt{INVALID}.
-    \item Ejecuta las cinco consultas y compara su resultado con el esperado sobre la instancia de prueba (Sección~\ref{sec:consultas}).
-    \item Ejecuta \textbf{pruebas negativas}: sentencias que violan cada restricción y que deben ser rechazadas con el error esperado. Cada una se deshace con \texttt{ROLLBACK} para no alterar la instancia.
-    \item Ejecuta \textbf{pruebas positivas}: modificaciones válidas que los disparadores no deben bloquear (cambiar la clase de P02 a IIb, modificar P04 manteniéndolo como clase III implantable con certificado y mantener a FARM01 como punto de venta exclusiva y dar por cesada una comercialización indicando su fecha de cese).
+    \item Se ejecutan los cuatro scripts en el orden indicado en la introducción con la directiva \texttt{WHENEVER SQLERROR EXIT FAILURE}, de modo que cualquier error detiene la ejecución.
+    \item Se comprueba la estructura generada: 20 tablas, 9 disparadores y ningún objeto en estado \texttt{INVALID}.
+    \item Se ejecutan las cinco consultas y se compara su resultado con el esperado sobre la instancia de prueba (Sección~\ref{sec:consultas}).
+    \item Se ejecutan \textbf{pruebas negativas}: sentencias que violan cada restricción y que deben ser rechazadas con el error esperado. Cada una se deshace con \texttt{ROLLBACK} para no alterar la instancia.
+    \item Se ejecutan \textbf{pruebas positivas}: modificaciones válidas que los disparadores no deben bloquear (cambiar la clase de P02 a IIb, modificar P04 manteniéndolo como clase III implantable con certificado, mantener a FARM01 como punto de venta exclusiva y dar por cesada una comercialización indicando su fecha de cese).
 \end{enumerate}
 
 \begin{table}[H]
@@ -309,5 +309,5 @@ Estado/cese & Marcar como \texttt{CESADO} una comercialización sin fecha de ces
 \bottomrule
 \end{tabularx}
 \caption{Pruebas negativas de las restricciones de integridad.}
-\label{tab:tests_ci}
+\label{tab:pruebas_negativas}
 \end{table}
